@@ -1,0 +1,514 @@
+// Velq Supply — database schema (Postgres via Supabase)
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ─── People ──────────────────────────────────────────────────────────────────
+
+model User {
+  id                     String    @id // = Supabase auth user id
+  email                  String    @unique
+  firstName              String?
+  lastName               String?
+  phone                  String?
+  dob                    DateTime? @db.Date
+  town                   String?
+  referralCode           String    @unique
+  referredById           String?
+  referredBy             User?     @relation("Referrals", fields: [referredById], references: [id])
+  referred               User[]    @relation("Referrals")
+  spendLimitPence        Int? // customer-set monthly limit on competition spend (null = settings default)
+  pendingSpendLimitPence Int? // raises take effect after 24h
+  pendingSpendLimitAt    DateTime?
+  freeEntryCredits       Int       @default(0) // referral reward: free entries (still need the skill question)
+  siteCreditPence        Int       @default(0) // referral reward: site credit
+  entryWallOptIn         Boolean   @default(false) // show first name on the live-draw entry wall
+  marketingOptIn         Boolean   @default(false)
+  blocked                Boolean   @default(false)
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+
+  tickets       Ticket[]
+  orders        Order[]
+  skillAttempts SkillAttempt[]
+  postalEntries PostalEntry[]
+  badges        Badge[]
+  checkIns      LiveCheckIn[]
+  referralsMade Referral[]     @relation("ReferralReferrer")
+  referralOf    Referral?      @relation("ReferralReferred")
+}
+
+// ─── Competitions (paid, skill-based prize competitions) ────────────────────
+
+enum CompetitionStatus {
+  DRAFT
+  LIVE
+  CLOSED
+  DRAWN
+  ARCHIVED
+}
+
+model Competition {
+  id                   String            @id @default(cuid())
+  slug                 String            @unique
+  status               CompetitionStatus @default(DRAFT)
+  isHero               Boolean           @default(false)
+  title                String // "Supreme x The North Face Shell Jacket"
+  headline             String // "WIN A SUPREME x THE NORTH FACE SHELL JACKET"
+  cashHeadline         String? // "OR TAKE £400 CASH"
+  valueLine            String? // "Listed for £662 on StockX — Last Sale £427"
+  valueScreenshot      String? // /prizes/stockx-shell.png
+  tagline              String? // "Your ski jacket for £2.49"
+  prizeName            String
+  prizeDescription     String            @default("")
+  prizeOptionsText     String            @default("") // winner's choice / size wording
+  disclaimer           String            @default("")
+  whyCopy              String            @default("")
+  images               String[]
+  specTable            Json              @default("[]") // [{label, value}]
+  faq                  Json              @default("[]") // [{q, a}]
+  stockProductId       String?
+  stockProduct         Product?          @relation(fields: [stockProductId], references: [id])
+  ticketPricePence     Int
+  ticketCap            Int
+  maxPerPerson         Int
+  cashAlternativePence Int               @default(0)
+  opensAt              DateTime?
+  closesAt             DateTime
+  drawAt               DateTime
+  liveAt               DateTime? // first time it went LIVE (Early Bird badge window)
+  skillQuestion        String
+  skillOptions         String[]
+  skillCorrectAnswer   String
+  soldCount            Int               @default(0) // tickets allocated so far (paid + postal + reward)
+  winnerTicket         Int?
+  winnerFirstName      String?
+  winnerTown           String?
+  drawVideoUrl         String?
+  resultPublishedAt    DateTime?
+  createdAt            DateTime          @default(now())
+  updatedAt            DateTime          @updatedAt
+
+  tickets       Ticket[]
+  orders        Order[]
+  skillAttempts SkillAttempt[]
+  postalEntries PostalEntry[]
+  drawLogs      DrawLog[]
+  checkIns      LiveCheckIn[]
+}
+
+enum TicketSource {
+  PAID
+  POSTAL
+  REWARD
+}
+
+model Ticket {
+  id            String       @id @default(cuid())
+  competitionId String
+  competition   Competition  @relation(fields: [competitionId], references: [id])
+  number        Int
+  userId        String
+  user          User         @relation(fields: [userId], references: [id])
+  source        TicketSource
+  orderId       String?
+  order         Order?       @relation(fields: [orderId], references: [id])
+  postalEntryId String?
+  postalEntry   PostalEntry? @relation(fields: [postalEntryId], references: [id])
+  createdAt     DateTime     @default(now())
+
+  @@unique([competitionId, number])
+  @@index([competitionId, userId])
+}
+
+model SkillAttempt {
+  id            String      @id @default(cuid())
+  userId        String
+  user          User        @relation(fields: [userId], references: [id])
+  competitionId String
+  competition   Competition @relation(fields: [competitionId], references: [id])
+  question      String
+  options       String[] // the order this entrant saw
+  correctAnswer String
+  chosenAnswer  String?
+  correct       Boolean?
+  answeredAt    DateTime?
+  createdAt     DateTime    @default(now())
+  orders        Order[]
+
+  @@index([userId, competitionId])
+}
+
+enum PostalStatus {
+  ACCEPTED
+  REJECTED
+}
+
+model PostalEntry {
+  id            String       @id @default(cuid())
+  competitionId String
+  competition   Competition  @relation(fields: [competitionId], references: [id])
+  userId        String?
+  user          User?        @relation(fields: [userId], references: [id])
+  fullName      String
+  address       String
+  email         String
+  phone         String
+  answer        String
+  correct       Boolean
+  receivedAt    DateTime
+  status        PostalStatus
+  rejectReason  String?
+  loggedBy      String
+  notes         String?
+  createdAt     DateTime     @default(now())
+  tickets       Ticket[]
+}
+
+model DrawLog {
+  id            String       @id @default(cuid())
+  competitionId String?
+  competition   Competition? @relation(fields: [competitionId], references: [id])
+  giveawayId    String?
+  giveaway      Giveaway?    @relation(fields: [giveawayId], references: [id])
+  action        String
+  details       Json         @default("{}")
+  actor         String
+  createdAt     DateTime     @default(now())
+}
+
+// ─── Free giveaway (legally separate: no payment, no skill question) ─────────
+
+enum GiveawayStatus {
+  DRAFT
+  LIVE
+  CLOSED
+  DRAWN
+  ARCHIVED
+}
+
+model Giveaway {
+  id                String          @id @default(cuid())
+  slug              String          @unique
+  status            GiveawayStatus  @default(DRAFT)
+  title             String
+  headline          String
+  subheadline       String          @default("")
+  prizeName         String
+  description       String          @default("")
+  disclaimer        String          @default("")
+  images            String[]
+  sizesOffered      String[]
+  closesAt          DateTime
+  drawAt            DateTime
+  instagramPostUrl  String?
+  winnerEntryId     String?
+  winnerFirstName   String?
+  winnerTown        String?
+  drawVideoUrl      String?
+  stepsVerified     Boolean         @default(false)
+  resultPublishedAt DateTime?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  entries           GiveawayEntry[]
+  drawLogs          DrawLog[]
+}
+
+model GiveawayEntry {
+  id              String   @id @default(cuid())
+  giveawayId      String
+  giveaway        Giveaway @relation(fields: [giveawayId], references: [id])
+  name            String
+  email           String
+  emailNormalized String
+  instagramHandle String // normalised: lowercase, no @
+  size            String
+  ageConfirmed    Boolean
+  ukResident      Boolean
+  termsAccepted   Boolean
+  followed        Boolean
+  marketingOptIn  Boolean  @default(false)
+  disqualified    Boolean  @default(false)
+  disqualifyNote  String?
+  createdAt       DateTime @default(now())
+
+  @@unique([giveawayId, emailNormalized])
+  @@unique([giveawayId, instagramHandle])
+}
+
+// ─── Shop ────────────────────────────────────────────────────────────────────
+
+enum ProductStatus {
+  DRAFT
+  LIVE
+  SOLD
+  ARCHIVED
+}
+
+enum Condition {
+  BRAND_NEW
+  PRE_OWNED
+}
+
+model Product {
+  id                String           @id @default(cuid())
+  slug              String           @unique
+  status            ProductStatus    @default(DRAFT)
+  name              String
+  brand             String
+  collab            String?
+  model             String?
+  colour            String?
+  material          String?
+  condition         Condition        @default(BRAND_NEW)
+  included          String?
+  description       String           @default("")
+  pricePence        Int
+  images            String[]
+  quantityConfirmed Boolean          @default(true) // false = counts UNCONFIRMED, never auto-publish
+  authChecker       String?
+  authDate          DateTime?
+  authResult        String?
+  showAuthNotes     Boolean          @default(false)
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+  variants          ProductVariant[]
+  orderItems        OrderItem[]
+  competitions      Competition[]
+  stockLogs         StockLog[]
+}
+
+model ProductVariant {
+  id         String      @id @default(cuid())
+  productId  String
+  product    Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  size       String
+  stock      Int         @default(0)
+  sortOrder  Int         @default(0)
+  orderItems OrderItem[]
+  stockLogs  StockLog[]
+
+  @@unique([productId, size])
+}
+
+model StockLog {
+  id        String          @id @default(cuid())
+  productId String
+  product   Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variantId String?
+  variant   ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  size      String?
+  oldStock  Int
+  newStock  Int
+  reason    String
+  actor     String
+  createdAt DateTime        @default(now())
+}
+
+// ─── Orders (tickets and shop share the Stripe pipeline) ─────────────────────
+
+enum OrderKind {
+  TICKETS
+  SHOP
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  DISPATCHED
+  REFUNDED
+  CANCELLED
+}
+
+model Order {
+  id                    String        @id @default(cuid())
+  number                Int           @unique @default(autoincrement())
+  kind                  OrderKind
+  status                OrderStatus   @default(PENDING)
+  userId                String?
+  user                  User?         @relation(fields: [userId], references: [id])
+  email                 String
+  stripeSessionId       String?       @unique
+  stripePaymentIntentId String?
+  subtotalPence         Int
+  shippingPence         Int           @default(0)
+  creditAppliedPence    Int           @default(0)
+  totalPence            Int
+  cardFunding           String? // credit | debit | prepaid | unknown
+  // tickets
+  competitionId         String?
+  competition           Competition?  @relation(fields: [competitionId], references: [id])
+  ticketQty             Int?
+  skillAttemptId        String?
+  skillAttempt          SkillAttempt? @relation(fields: [skillAttemptId], references: [id])
+  // shop
+  shippingName          String?
+  shippingAddress       Json?
+  trackingNumber        String?
+  dispatchedAt          DateTime?
+  refundReason          String?
+  paidAt                DateTime?
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+  items                 OrderItem[]
+  tickets               Ticket[]
+
+  @@index([userId, kind, status])
+}
+
+model OrderItem {
+  id             String          @id @default(cuid())
+  orderId        String
+  order          Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId      String
+  product        Product         @relation(fields: [productId], references: [id])
+  variantId      String?
+  variant        ProductVariant? @relation(fields: [variantId], references: [id])
+  productName    String
+  size           String?
+  unitPricePence Int
+  quantity       Int
+}
+
+model StripeEvent {
+  id          String   @id // Stripe event id — idempotency key
+  type        String
+  processedAt DateTime @default(now())
+}
+
+// ─── Leads, lists, community ─────────────────────────────────────────────────
+
+enum LeadType {
+  SELL
+  SOURCING
+}
+
+enum LeadStatus {
+  NEW
+  SOURCING
+  FOUND
+  CLOSED
+}
+
+model Lead {
+  id          String     @id @default(cuid())
+  type        LeadType
+  status      LeadStatus @default(NEW)
+  name        String
+  email       String?
+  phone       String?
+  instagram   String?
+  brand       String
+  item        String
+  size        String?
+  condition   String?
+  askingPrice String?
+  preference  String? // SELL | TRADE | EITHER
+  maxBudget   String?
+  notes       String?
+  photos      String[]
+  adminNotes  String?
+  createdAt   DateTime   @default(now())
+}
+
+enum EmailList {
+  COMPETITION
+  GIVEAWAY
+  SHOP
+  DROP_LIST
+}
+
+model EmailSubscriber {
+  id        String    @id @default(cuid())
+  email     String
+  list      EmailList
+  source    String?
+  consentAt DateTime  @default(now())
+  createdAt DateTime  @default(now())
+
+  @@unique([email, list])
+}
+
+enum BadgeType {
+  FIRST_ENTRY
+  MULTI_DRAW
+  LIVE_DRAW_ATTENDEE
+  EARLY_BIRD
+}
+
+model Badge {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id])
+  type      BadgeType
+  awardedAt DateTime  @default(now())
+
+  @@unique([userId, type])
+}
+
+model LiveCheckIn {
+  id            String       @id @default(cuid())
+  userId        String
+  user          User         @relation(fields: [userId], references: [id])
+  competitionId String?
+  competition   Competition? @relation(fields: [competitionId], references: [id])
+  drawDate      String // yyyy-mm-dd of the live draw night
+  createdAt     DateTime     @default(now())
+
+  @@unique([userId, drawDate])
+}
+
+enum ReferralStatus {
+  PENDING
+  REWARDED
+  BLOCKED
+}
+
+model Referral {
+  id           String         @id @default(cuid())
+  referrerId   String
+  referrer     User           @relation("ReferralReferrer", fields: [referrerId], references: [id])
+  referredId   String         @unique
+  referred     User           @relation("ReferralReferred", fields: [referredId], references: [id])
+  status       ReferralStatus @default(PENDING)
+  blockReason  String?
+  rewardType   String?
+  rewardAmount Int?
+  rewardedAt   DateTime?
+  createdAt    DateTime       @default(now())
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  platform  String // eBay | Vinted
+  author    String
+  body      String
+  url       String?
+  published Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+// Single-row settings (id = 1). Everything Rhys can change without code.
+model Setting {
+  id                        Int      @id @default(1)
+  liveDrawAt                DateTime // the draw night everything counts down to
+  liveInstagramUrl          String   @default("https://www.instagram.com/velqsupplyuk/")
+  deliveryPricePence        Int      @default(0)
+  postalAddress             String   @default("Velq Competitions Ltd, 128 City Road, London, EC1V 2NX")
+  postalInstructions        String   @default("")
+  referralRewardType        String   @default("NONE") // NONE | FREE_ENTRIES | SITE_CREDIT
+  referralRewardAmount      Int      @default(0) // entries, or pence of credit
+  defaultSpendLimitPence    Int      @default(10000)
+  creditCardMonthlyCapPence Int      @default(25000)
+  skillRetryCooldownHours   Int      @default(24)
+  giveawayAgeRule           String   @default("I am 18 or over")
+  contactEmail              String   @default("")
+  nextDrawTeaser            String   @default("Next drop loading — follow @velqsupplyuk")
+  updatedAt                 DateTime @updatedAt
+}
