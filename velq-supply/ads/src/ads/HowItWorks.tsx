@@ -1,17 +1,17 @@
 import React from "react";
-import { AbsoluteFill, interpolate, Sequence, useCurrentFrame } from "remotion";
+import { AbsoluteFill, interpolate, Sequence } from "remotion";
 import { C, DISPLAY, DRAW, LEGAL } from "../kit/brand";
-import { Bg, Caption, clamp, ease, Legal, Logo, Phone, PhotoBox, Tap, useIn } from "../kit/ui";
+import { F, useT, Bg, Caption, clamp, ease, Legal, Logo, Phone, PhotoBox, Tap, useIn } from "../kit/ui";
 
 const S = { hook: 0, pick: 90, quiz: 190, tickets: 290, end: 378 };
 
 function screenOpacity(frame: number, start: number, end: number) {
-  return interpolate(frame, [start, start + 10, end - 8, end], [0, 1, 1, 0], clamp);
+  return interpolate(frame, [start, start + 14, end - 10, end], [0, 1, 1, 0], { ...clamp, easing: ease });
 }
 
 const CardScreen: React.FC = () => (
   <div style={{ borderRadius: 18, border: `1px solid ${C.line}`, background: C.surface, overflow: "hidden" }}>
-    <PhotoBox src={DRAW.photo} style={{ height: 300 }} />
+    <PhotoBox src={DRAW.photo} style={{ height: 390 }} />
     <div style={{ padding: 16 }}>
       <div style={{ display: "inline-flex", gap: 6, alignItems: "center", border: `1px solid ${C.gold}80`, background: `${C.gold}1a`, color: C.gold, borderRadius: 99, padding: "4px 10px", fontSize: 12, fontWeight: 700 }}>● Live now · Guaranteed draw</div>
       <div style={{ fontFamily: DISPLAY, fontWeight: 800, fontSize: 26, lineHeight: 1.08, letterSpacing: "-0.03em", marginTop: 12 }}>
@@ -29,12 +29,12 @@ const CardScreen: React.FC = () => (
 );
 
 const PickScreen: React.FC = () => {
-  const frame = useCurrentFrame();
+  const frame = useT();
   const picked = frame >= 125 ? 10 : 5;
   const total = (picked * 2.49).toFixed(2);
   return (
     <div style={{ position: "relative" }}>
-      <PhotoBox src={DRAW.photo} style={{ height: 230, borderRadius: 16 }} />
+      <PhotoBox src={DRAW.photo} style={{ height: 300, borderRadius: 16 }} />
       <div style={{ fontFamily: DISPLAY, fontWeight: 800, fontSize: 22, marginTop: 16 }}>Pick your tickets</div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 8, marginTop: 12 }}>
         {[1, 5, 10, 20].map((n) => (
@@ -47,14 +47,14 @@ const PickScreen: React.FC = () => {
         Enter now · £{total}
       </div>
       <div style={{ marginTop: 10, fontSize: 12, color: C.dim, textAlign: "center" }}>Max {DRAW.maxPerPerson} per person · {DRAW.cap} tickets only</div>
-      <Tap at={125} x={225} y={311} />
-      <Tap at={170} x={179} y={372} />
+      <Tap at={125} x={225} y={381} />
+      <Tap at={170} x={179} y={442} />
     </div>
   );
 };
 
 const QuizScreen: React.FC = () => {
-  const frame = useCurrentFrame();
+  const frame = useT();
   const answered = frame >= 240;
   return (
     <div style={{ position: "relative" }}>
@@ -64,7 +64,7 @@ const QuizScreen: React.FC = () => {
         {DRAW.options.map((o, i) => {
           const on = answered && i === DRAW.correct;
           return (
-            <div key={o} style={{ height: 58, borderRadius: 12, display: "flex", alignItems: "center", gap: 14, padding: "0 16px", fontSize: 16, fontWeight: 600, border: `1px solid ${on ? C.gold : C.line}`, background: on ? C.gold : C.surface, color: on ? C.base : C.fg }}>
+            <div key={o} style={{ height: 66, borderRadius: 14, display: "flex", alignItems: "center", gap: 14, padding: "0 16px", fontSize: 16, fontWeight: 600, border: `1px solid ${on ? C.gold : C.line}`, background: on ? C.gold : C.surface, color: on ? C.base : C.fg }}>
               <span style={{ fontFamily: DISPLAY, fontWeight: 800 }}>{String.fromCharCode(65 + i)}</span>
               {o}
               {on && <span style={{ marginLeft: "auto", fontWeight: 900, scale: interpolate(frame, [242, 250], [0, 1], { ...clamp, easing: ease }) }}>✓</span>}
@@ -75,13 +75,13 @@ const QuizScreen: React.FC = () => {
       <div style={{ marginTop: 18, height: 52, borderRadius: 10, background: answered ? C.gold : `${C.gold}55`, color: C.base, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: DISPLAY, fontWeight: 800, fontSize: 16 }}>
         Submit answer · pay £24.90
       </div>
-      <Tap at={240} x={180} y={202} />
+      <Tap at={240} x={180} y={214} />
     </div>
   );
 };
 
 const TicketsScreen: React.FC = () => {
-  const frame = useCurrentFrame();
+  const frame = useT();
   const nums = Array.from({ length: 9 }, (_, i) => 213 + i);
   return (
     <div>
@@ -91,9 +91,9 @@ const TicketsScreen: React.FC = () => {
         {nums.map((n, i) => {
           const t = interpolate(frame, [300 + i * 4, 312 + i * 4], [0, 1], { ...clamp, easing: ease });
           return (
-            <div key={n} style={{ height: 104, borderRadius: 12, border: `1px solid ${C.gold}88`, background: "linear-gradient(180deg,#2b2412,#171a2b)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", opacity: t, scale: 0.8 + t * 0.2, rotate: `${(1 - t) * 10}deg` }}>
+            <div key={n} style={{ height: 130, borderRadius: 14, border: `1px solid ${C.gold}88`, background: "linear-gradient(180deg,#2b2412,#171a2b)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", opacity: t, scale: 0.8 + t * 0.2, rotate: `${(1 - t) * 10}deg` }}>
               <span style={{ fontSize: 10, color: C.muted, fontWeight: 700, letterSpacing: "0.12em" }}>TICKET</span>
-              <span style={{ fontFamily: DISPLAY, fontWeight: 800, fontSize: 28, color: C.gold }}>#{n}</span>
+              <span style={{ fontFamily: DISPLAY, fontWeight: 800, fontSize: 32, color: C.gold }}>#{n}</span>
             </div>
           );
         })}
@@ -104,21 +104,21 @@ const TicketsScreen: React.FC = () => {
 };
 
 export const HowItWorks: React.FC = () => {
-  const frame = useCurrentFrame();
+  const frame = useT();
   const phoneIn = useIn(4, 16);
   const phoneOut = interpolate(frame, [S.end - 6, S.end + 12], [0, 1], { ...clamp, easing: ease });
   return (
     <Bg>
-      <Sequence from={S.hook} durationInFrames={S.pick - S.hook} layout="none">
+      <Sequence from={F(S.hook)} durationInFrames={F(S.pick - S.hook)} layout="none">
         <Caption text="This jacket for [£2.49?]" />
       </Sequence>
-      <Sequence from={S.pick} durationInFrames={S.quiz - S.pick} layout="none">
+      <Sequence from={F(S.pick)} durationInFrames={F(S.quiz - S.pick)} layout="none">
         <Caption text="Pick your [tickets]" />
       </Sequence>
-      <Sequence from={S.quiz} durationInFrames={S.tickets - S.quiz} layout="none">
+      <Sequence from={F(S.quiz)} durationInFrames={F(S.tickets - S.quiz)} layout="none">
         <Caption text="Answer [one] question" />
       </Sequence>
-      <Sequence from={S.tickets} durationInFrames={S.end - S.tickets} layout="none">
+      <Sequence from={F(S.tickets)} durationInFrames={F(S.end - S.tickets)} layout="none">
         <Caption text="Get your [numbers]" />
       </Sequence>
 
@@ -133,7 +133,7 @@ export const HowItWorks: React.FC = () => {
         </Phone>
       </AbsoluteFill>
 
-      <Sequence from={S.end} layout="none">
+      <Sequence from={F(S.end)} layout="none">
         <EndCard />
       </Sequence>
     </Bg>

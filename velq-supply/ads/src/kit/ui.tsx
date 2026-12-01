@@ -5,11 +5,19 @@ import { BODY, C, DISPLAY } from "./brand";
 export const ease = Easing.bezier(0.16, 1, 0.3, 1);
 export const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 
-/** Spring 0→1 starting at `delay` frames. */
-export function useIn(delay = 0, damping = 18) {
+/** Time in "30fps units" — the ads render at 60fps but all timings are written at 30. */
+export function useT() {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  return spring({ frame: frame - delay, fps, config: { damping, mass: 0.8 } });
+  return (frame * 30) / fps;
+}
+/** Convert 30fps timing to real frames (for <Sequence from/durationInFrames>). */
+export const F = (n: number) => n * 2;
+
+/** Spring 0→1 starting at `delay` (30fps units). Heavier damping = no wobble. */
+export function useIn(delay = 0, damping = 26) {
+  const t = useT();
+  return spring({ frame: t - delay, fps: 30, config: { damping, mass: 1, stiffness: 90 } });
 }
 
 export const Bg: React.FC<{ children?: React.ReactNode; glow?: boolean }> = ({ children, glow = true }) => (
@@ -39,13 +47,13 @@ export const Logo: React.FC<{ size?: number }> = ({ size = 64 }) => (
 
 /** Big two-tone caption like Crown's ads. Wrap highlighted words in [brackets]. */
 export const Caption: React.FC<{ text: string; delay?: number; size?: number; top?: number }> = ({ text, delay = 0, size = 92, top = 220 }) => {
-  const frame = useCurrentFrame();
+  const frame = useT();
   const words = text.split(" ");
   return (
     <div style={{ position: "absolute", top, left: 80, right: 80, textAlign: "center", fontFamily: DISPLAY, fontWeight: 800, fontSize: size, lineHeight: 1.05, letterSpacing: "-0.035em" }}>
       {words.map((w, i) => {
         const hl = w.startsWith("[") || w.endsWith("]");
-        const t = interpolate(frame, [delay + i * 2.2, delay + i * 2.2 + 10], [0, 1], { ...clamp, easing: ease });
+        const t = interpolate(frame, [delay + i * 3, delay + i * 3 + 16], [0, 1], { ...clamp, easing: ease });
         return (
           <span key={i} style={{ display: "inline-block", marginRight: "0.25em", opacity: t, translate: `0 ${(1 - t) * 28}px`, color: hl ? C.gold : C.fg }}>
             {w.replace(/[[\]]/g, "")}
@@ -80,12 +88,12 @@ export const Phone: React.FC<{ children: React.ReactNode; scale?: number; y?: nu
 
 /** Finger-tap ripple at a point inside the phone screen. */
 export const Tap: React.FC<{ at: number; x: number; y: number }> = ({ at, x, y }) => {
-  const frame = useCurrentFrame();
+  const frame = useT();
   const t = interpolate(frame, [at - 6, at, at + 14], [0, 1, 0], clamp);
   const ring = interpolate(frame, [at, at + 16], [0.6, 1.6], clamp);
   return (
     <>
-      <div style={{ position: "absolute", left: x - 22, top: y - 22, width: 44, height: 44, borderRadius: 99, background: "rgba(255,255,255,0.55)", opacity: t, scale: 0.7 + t * 0.3, zIndex: 50 }} />
+      <div style={{ position: "absolute", left: x - 22, top: y - 22, width: 44, height: 44, borderRadius: 99, background: "rgba(255,255,255,0.35)", opacity: t, scale: 0.7 + t * 0.3, zIndex: 50 }} />
       <div style={{ position: "absolute", left: x - 22, top: y - 22, width: 44, height: 44, borderRadius: 99, border: "3px solid rgba(255,255,255,0.7)", opacity: interpolate(frame, [at, at + 16], [0.8, 0], clamp), scale: ring, zIndex: 50 }} />
     </>
   );

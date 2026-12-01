@@ -7,14 +7,14 @@ import { DrawCountdown } from "./ads/DrawCountdown";
 import { OfferStill, FreeSlidesStill } from "./ads/Stills";
 
 void fontsReady;
-const V = { width: 1080, height: 1920, fps: 30 } as const;
+const V = { width: 1080, height: 1920, fps: 60 } as const;
 
 export const RemotionRoot: React.FC = () => (
   <>
     <Folder name="Videos-9x16">
-      <Composition id="HowItWorks" component={HowItWorks} durationInFrames={450} {...V} />
-      <Composition id="FreeSlides" component={FreeSlides} durationInFrames={300} {...V} />
-      <Composition id="DrawCountdown" component={DrawCountdown} durationInFrames={270} {...V} />
+      <Composition id="HowItWorks" component={HowItWorks} durationInFrames={900} {...V} />
+      <Composition id="FreeSlides" component={FreeSlides} durationInFrames={600} {...V} />
+      <Composition id="DrawCountdown" component={DrawCountdown} durationInFrames={540} {...V} />
     </Folder>
     <Folder name="Stills">
       <Still id="OfferFeed" component={OfferStill} width={1080} height={1350} />

@@ -1,6 +1,6 @@
 # Velq Supply — social ads
 
-Rendered 9:16 videos and static graphics for Instagram / TikTok / Meta. Built with Remotion, so every frame is rendered (smooth, no screen-recording lag).
+Rendered 9:16 videos (60fps) and static graphics for Instagram / TikTok / Meta. Built with Remotion, so every frame is rendered (smooth, no screen-recording lag).
 
 | Output | What it is |
 |---|---|

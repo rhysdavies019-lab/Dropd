@@ -1,12 +1,12 @@
 import React from "react";
-import { AbsoluteFill, interpolate, Sequence, useCurrentFrame } from "remotion";
+import { AbsoluteFill, interpolate, Sequence } from "remotion";
 import { C, DISPLAY, DRAW, LEGAL } from "../kit/brand";
-import { Bg, clamp, ease, Legal, PhotoBox, useIn } from "../kit/ui";
+import { F, useT, Bg, clamp, ease, Legal, PhotoBox, useIn } from "../kit/ui";
 import { EndCard } from "./HowItWorks";
 
 /** "Ends soon" hype — like Crown's giveaway-countdown ads, with our real numbers. */
 export const DrawCountdown: React.FC = () => {
-  const frame = useCurrentFrame();
+  const frame = useT();
   const a = useIn(0);
   const b = useIn(8);
   const photo = useIn(4, 16);
@@ -35,7 +35,7 @@ export const DrawCountdown: React.FC = () => {
         </div>
         <Legal text={LEGAL} />
       </AbsoluteFill>
-      <Sequence from={176} layout="none">
+      <Sequence from={F(176)} layout="none">
         <EndCard />
       </Sequence>
     </Bg>

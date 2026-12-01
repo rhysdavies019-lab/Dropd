@@ -1,11 +1,11 @@
 import React from "react";
-import { AbsoluteFill, interpolate, Sequence, useCurrentFrame } from "remotion";
+import { AbsoluteFill, interpolate, Sequence } from "remotion";
 import { C, DISPLAY, DRAW, GIVEAWAY } from "../kit/brand";
-import { Bg, clamp, ease, Legal, PhotoBox, useIn } from "../kit/ui";
+import { F, useT, Bg, clamp, ease, Legal, PhotoBox, useIn } from "../kit/ui";
 import { EndCard } from "./HowItWorks";
 
 const Step: React.FC<{ n: number; text: string; at: number }> = ({ n, text, at }) => {
-  const frame = useCurrentFrame();
+  const frame = useT();
   const t = interpolate(frame, [at, at + 12], [0, 1], { ...clamp, easing: ease });
   const tick = interpolate(frame, [at + 14, at + 22], [0, 1], { ...clamp, easing: ease });
   return (
@@ -19,7 +19,7 @@ const Step: React.FC<{ n: number; text: string; at: number }> = ({ n, text, at }
 };
 
 export const FreeSlides: React.FC = () => {
-  const frame = useCurrentFrame();
+  const frame = useT();
   const pill = useIn(0);
   const title = useIn(6);
   const photo = useIn(14, 14);
@@ -37,7 +37,7 @@ export const FreeSlides: React.FC = () => {
         <div style={{ position: "absolute", left: "50%", top: 690, width: 440, height: 440, translate: "-50% 0", rotate: `${interpolate(photo, [0, 1], [-14, -4])}deg`, scale: 0.6 + photo * 0.4, opacity: photo, borderRadius: 48, overflow: "hidden", boxShadow: "0 50px 100px -30px rgba(0,0,0,0.9), 0 0 0 4px rgba(255,255,255,0.06)" }}>
           <PhotoBox src={GIVEAWAY.photo} white style={{ width: "100%", height: "100%" }} />
         </div>
-        <Sequence from={92} layout="none">
+        <Sequence from={F(92)} layout="none">
           <div style={{ position: "absolute", left: 80, right: 80, top: 1200, display: "grid", gap: 22 }}>
             <Step n={1} text="Enter your details" at={0} />
             <Step n={2} text={`Follow ${DRAW.handle}`} at={28} />
@@ -46,7 +46,7 @@ export const FreeSlides: React.FC = () => {
         </Sequence>
         <Legal text={`Free to enter. One entry per person. UK residents. Drawn live ${GIVEAWAY.drawDate}. Not affiliated with adidas or Yeezy.`} />
       </AbsoluteFill>
-      <Sequence from={210} layout="none">
+      <Sequence from={F(210)} layout="none">
         <EndCard line="Enter [free] now" sub={`Drawn live ${GIVEAWAY.drawDate} on Instagram`} legal="No purchase necessary. UK residents. Not affiliated with adidas or Yeezy. Terms at velqsupply.co.uk" />
       </Sequence>
     </Bg>
