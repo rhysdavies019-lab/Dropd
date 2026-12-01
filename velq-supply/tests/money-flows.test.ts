@@ -273,7 +273,7 @@ describe("shop", () => {
     expect(await getPublicProduct(draft.slug)).toBeNull();
     expect(await getPublicProduct(archived.slug)).toBeNull();
     expect((await under50()).map((p) => p.id)).toEqual([live.id]);
-    expect((await liveBrands()).map((b) => b.slug).sort()).toEqual(["adidas", "yeezy"]);
+    expect((await liveBrands()).map((b) => b.slug)).toEqual(["adidas-yeezy"]);
     await expect(createShopCheckout(prisma, fakeCheckout(), { lines: [{ variantId: draft.variants[0].id, qty: 1 }], user: null })).rejects.toThrow(CartError);
   });
 });

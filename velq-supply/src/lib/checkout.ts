@@ -122,7 +122,8 @@ export async function createShopCheckout(
     if (v.stock < line.qty) throw new CartError(`${v.product.name} — size ${v.size} is sold out.`);
     return { v, qty: line.qty };
   });
-  const subtotal = items.reduce((s, i) => s + i.v.product.pricePence * i.qty, 0);
+  const unit = (v: (typeof items)[number]["v"]) => v.pricePence ?? v.product.pricePence;
+  const subtotal = items.reduce((s, i) => s + unit(i.v) * i.qty, 0);
   const credit = await reserveCredit(db, p.user, subtotal, Boolean(p.useCredit));
   const shipping = settings.deliveryPricePence;
   const order = await db.order.create({
@@ -140,7 +141,7 @@ export async function createShopCheckout(
           variantId: i.v.id,
           productName: i.v.product.name,
           size: i.v.size,
-          unitPricePence: i.v.product.pricePence,
+          unitPricePence: unit(i.v),
           quantity: i.qty,
         })),
       },
@@ -157,7 +158,7 @@ export async function createShopCheckout(
         quantity: i.qty,
         price_data: {
           currency: "gbp",
-          unit_amount: i.v.product.pricePence,
+          unit_amount: unit(i.v),
           product_data: { name: `${i.v.product.name}${i.v.size && i.v.size !== "One size" ? ` — ${i.v.size}` : ""}` },
         },
       })),

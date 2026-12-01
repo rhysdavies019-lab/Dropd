@@ -28,7 +28,7 @@ export async function listShopProducts(query: ShopQuery = {}, db: Db = prisma) {
   const orderBy: Prisma.ProductOrderByWithRelationInput =
     query.sort === "price-asc" ? { pricePence: "asc" } : query.sort === "price-desc" ? { pricePence: "desc" } : { createdAt: "desc" };
   let products = await db.product.findMany({ where, orderBy, include: productInclude });
-  if (query.brand) products = products.filter((p) => brandSlug(p.brand) === query.brand || (p.collab && brandSlug(p.collab).includes(query.brand!)) || brandSlug(p.brand).includes(query.brand!));
+  if (query.brand) products = products.filter((p) => productBrandSlugs(p).includes(query.brand!));
   return products;
 }
 
@@ -36,15 +36,24 @@ export async function getPublicProduct(slug: string, db: Db = prisma) {
   return db.product.findFirst({ where: { slug, ...publicWhere }, include: productInclude });
 }
 
-/** Brand tiles only for brands with a live product in stock. */
+export const productBrandSlugs = (p: { brand: string; collab: string | null }) => [brandSlug(p.brand), ...(p.collab ? [brandSlug(p.collab)] : [])];
+
+/** Brand tiles only for brands (or collab partners) with a live product in stock. */
 export async function liveBrands(db: Db = prisma) {
-  const products = await db.product.findMany({ where: { status: "LIVE", variants: { some: { stock: { gt: 0 } } } }, select: { brand: true } });
+  const products = await db.product.findMany({ where: { status: "LIVE", variants: { some: { stock: { gt: 0 } } } }, select: { brand: true, collab: true } });
   const seen = new Map<string, string>();
   for (const p of products) {
-    for (const part of p.brand.split(/\s*\/\s*/)) seen.set(brandSlug(part), part);
+    seen.set(brandSlug(p.brand), p.brand);
+    if (p.collab) seen.set(brandSlug(p.collab), p.collab);
   }
   return [...seen.entries()].map(([slug, name]) => ({ slug, name }));
 }
+
+export const unitPrice = (p: { pricePence: number }, v?: { pricePence: number | null } | null) => v?.pricePence ?? p.pricePence;
+export const fromPrice = (p: PublicProduct) => {
+  const prices = p.variants.filter((v) => v.stock > 0).map((v) => v.pricePence ?? p.pricePence);
+  return prices.length ? Math.min(...prices) : p.pricePence;
+};
 
 export async function under50(db: Db = prisma) {
   const products = await db.product.findMany({
