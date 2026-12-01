@@ -30,7 +30,7 @@ export function Hero({ c }: { c: Competition }) {
             <p className="eyebrow mb-4 inline-block bg-gold px-2 py-1 text-ink">{open ? "Live now" : c.status === "DRAWN" ? "Drawn" : "Closed"} · Guaranteed draw</p>
             <h1 className="text-[clamp(3rem,5.4vw,5.6rem)] leading-[0.88]">{c.headline}</h1>
           </div>
-          {c.cashHeadline && <p className="font-display text-[clamp(1.9rem,8vw,3.2rem)] leading-none text-outline text-paper">&quot;{c.cashHeadline}&quot;</p>}
+          {c.cashHeadline && <p className="-mt-1 font-display text-[clamp(2rem,9vw,3.4rem)] leading-none text-paper">{c.cashHeadline}</p>}
 
           <div className="flex items-end justify-between gap-4">
             <p className="font-display leading-[0.85]">

@@ -11,7 +11,7 @@ export function FeaturedRow({ children }: { children: ReactNode }) {
   return (
     <div ref={ref} className="relative">
       <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 md:hidden">{children}</div>
-      <motion.div style={reduce ? undefined : { x }} className="hidden gap-6 md:flex">
+      <motion.div style={{ x: reduce ? 0 : x }} className="hidden gap-6 md:flex">
         {children}
       </motion.div>
     </div>

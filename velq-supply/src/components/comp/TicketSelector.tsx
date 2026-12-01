@@ -24,7 +24,7 @@ export function TicketSelector({ slug, pricePence, maxPerPerson, remaining, open
   const router = useRouter();
   const max = Math.max(0, Math.min(maxPerPerson, remaining));
   const [qty, setQty] = useState(Math.min(5, max) || 1);
-  const ref = useRef<HTMLDivElement>(null);
+  const ref = useRef<HTMLFormElement>(null);
   const [showSticky, setShowSticky] = useState(false);
   const [footerVisible, setFooterVisible] = useState(false);
   const reduce = useReducedMotion();
@@ -48,6 +48,7 @@ export function TicketSelector({ slug, pricePence, maxPerPerson, remaining, open
     track("InitiateCheckout", { value: (q * pricePence) / 100, currency: "GBP", num_items: q, content_name: contentName });
     router.push(`/competitions/${slug}/enter?qty=${q}`);
   };
+  const action = `/competitions/${slug}/enter`;
 
   if (!open || max === 0) {
     return (
@@ -59,7 +60,17 @@ export function TicketSelector({ slug, pricePence, maxPerPerson, remaining, open
 
   return (
     <>
-      <div ref={ref} className={cn("w-full", light ? "text-paper" : "text-ink")}>
+      {/* A real GET form: ENTER NOW works even before JavaScript has loaded. */}
+      <form
+        action={action}
+        method="get"
+        ref={ref}
+        className={cn("w-full", light ? "text-paper" : "text-ink")}
+        onSubmit={(e) => {
+          e.preventDefault();
+          enter();
+        }}
+      >
         <div className="grid grid-cols-4 gap-1.5" role="group" aria-label="Quick pick ticket quantity">
           {PICKS.filter((p) => p <= max).map((p) => (
             <button
@@ -86,6 +97,7 @@ export function TicketSelector({ slug, pricePence, maxPerPerson, remaining, open
             </label>
             <input
               id={`qty-${slug}`}
+              name="qty"
               inputMode="numeric"
               value={qty}
               onChange={(e) => {
@@ -98,14 +110,14 @@ export function TicketSelector({ slug, pricePence, maxPerPerson, remaining, open
               +
             </button>
           </div>
-          <button type="button" onClick={() => enter()} className={cn("btn flex-1 text-[14px]", light && "btn-light")}>
+          <button type="submit" className={cn("btn flex-1 text-[14px]", light && "btn-light")}>
             Enter now · {gbp(qty * pricePence)}
           </button>
         </div>
         <p className={cn("mt-2 text-[12px] font-semibold uppercase tracking-[0.14em]", light ? "text-paper/70" : "text-smoke")} style={{ fontStretch: "125%" }}>
           Max {maxPerPerson} per person · {qty} × {gbp(pricePence)}
         </p>
-      </div>
+      </form>
 
       <AnimatePresence>
         {showSticky && !footerVisible && (

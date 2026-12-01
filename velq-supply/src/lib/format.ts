@@ -11,22 +11,28 @@ export function gbp(pence: number, opts: { trim?: boolean } = {}) {
   }).format(pounds);
 }
 
+function ukParts(d: Date, weekday: "long" | "short", month: "long" | "short") {
+  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, weekday, day: "numeric", month, year: "numeric" }).formatToParts(d);
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
+  return { weekday: get("weekday"), day: get("day"), month: get("month"), year: get("year") };
+}
+
 /** "Sunday 6 December 2026, 8pm" */
 export function drawDateLong(d: Date) {
-  const day = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(d);
-  return `${day}, ${timeShort(d)}`;
+  const p = ukParts(d, "long", "long");
+  return `${p.weekday} ${p.day} ${p.month} ${p.year}, ${timeShort(d)}`;
 }
 
 /** "Sun 6 Dec 2026, 8pm" */
 export function drawDateShort(d: Date) {
-  const day = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, weekday: "short", day: "numeric", month: "short", year: "numeric" }).format(d);
-  return `${day}, ${timeShort(d)}`;
+  const p = ukParts(d, "short", "short");
+  return `${p.weekday} ${p.day} ${p.month} ${p.year}, ${timeShort(d)}`;
 }
 
-/** "SUN 6 DEC 8PM" (marquee style) */
+/** "SUNDAY 6 DEC 8PM" (marquee style) */
 export function drawDateMarquee(d: Date) {
-  const day = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, weekday: "long", day: "numeric", month: "short" }).format(d);
-  return `${day} ${timeShort(d)}`.toUpperCase();
+  const p = ukParts(d, "long", "short");
+  return `${p.weekday} ${p.day} ${p.month} ${timeShort(d)}`.toUpperCase();
 }
 
 /** "8pm" / "7:30pm" */

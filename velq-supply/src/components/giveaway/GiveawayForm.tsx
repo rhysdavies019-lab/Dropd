@@ -7,9 +7,9 @@ import { track } from "@/lib/analytics";
 import { SITE } from "@/lib/site";
 import { cn } from "@/lib/cn";
 
-type Props = { giveawayId: string; slug: string; sizes: string[]; ageRule: string; tone?: "light" | "dark"; compact?: boolean };
+type Props = { giveawayId: string; slug: string; sizes: string[]; ageRule: string; tone?: "light" | "dark"; compact?: boolean; mainDrawHref?: string };
 
-export function GiveawayForm({ giveawayId, slug, sizes, ageRule, tone = "dark", compact }: Props) {
+export function GiveawayForm({ giveawayId, slug, sizes, ageRule, tone = "dark", compact, mainDrawHref = "/competitions" }: Props) {
   const [state, action, pending] = useActionState<GiveawayFormState, FormData>(enterGiveawayAction, {});
   const reduce = useReducedMotion();
   const fired = useRef(false);
@@ -37,7 +37,7 @@ export function GiveawayForm({ giveawayId, slug, sizes, ageRule, tone = "dark", 
           <a href={state.instagramPostUrl || SITE.instagramUrl} target="_blank" rel="noopener" className="btn">
             {state.instagramPostUrl ? "Open the giveaway post" : `Open ${SITE.instagramHandle}`}
           </a>
-          <Link href="/competitions/supreme-tnf-shell" className="btn btn-ghost">
+          <Link href={mainDrawHref} className="btn btn-ghost">
             See the main draw
           </Link>
         </div>
@@ -45,28 +45,29 @@ export function GiveawayForm({ giveawayId, slug, sizes, ageRule, tone = "dark", 
     );
   }
 
+  const v = state.values;
   const fieldCls = cn("field", light && "border-paper bg-ink text-paper placeholder:text-paper/50");
   const labelCls = cn("label", light && "text-paper");
   return (
-    <form action={action} className={cn("space-y-4", light ? "text-paper" : "text-ink")} noValidate={false}>
+    <form action={action} key={state.error ? JSON.stringify(v) : "fresh"} className={cn("space-y-4", light ? "text-paper" : "text-ink")} noValidate={false}>
       <input type="hidden" name="giveawayId" value={giveawayId} />
       <p className="eyebrow">Step 1 — your details</p>
       <div className={cn("grid gap-3", !compact && "sm:grid-cols-2")}>
         <div>
           <label htmlFor="ga-name" className={labelCls}>Name</label>
-          <input id="ga-name" name="name" required autoComplete="name" className={fieldCls} />
+          <input id="ga-name" name="name" defaultValue={v?.name} required autoComplete="name" className={fieldCls} />
         </div>
         <div>
           <label htmlFor="ga-email" className={labelCls}>Email</label>
-          <input id="ga-email" name="email" type="email" required autoComplete="email" inputMode="email" className={fieldCls} />
+          <input id="ga-email" name="email" defaultValue={v?.email} type="email" required autoComplete="email" inputMode="email" className={fieldCls} />
         </div>
         <div>
           <label htmlFor="ga-ig" className={labelCls}>Instagram handle</label>
-          <input id="ga-ig" name="instagram" required placeholder="@yourhandle" autoCapitalize="none" autoCorrect="off" className={fieldCls} />
+          <input id="ga-ig" name="instagram" defaultValue={v?.instagram} required placeholder="@yourhandle" autoCapitalize="none" autoCorrect="off" className={fieldCls} />
         </div>
         <div>
           <label htmlFor="ga-size" className={labelCls}>UK size you&apos;d pick</label>
-          <select id="ga-size" name="size" required defaultValue="" className={fieldCls}>
+          <select id="ga-size" name="size" required defaultValue={v?.size ?? ""} className={fieldCls}>
             <option value="" disabled>Choose size</option>
             {sizes.map((s) => (
               <option key={s} value={s}>UK {s}</option>
@@ -81,12 +82,12 @@ export function GiveawayForm({ giveawayId, slug, sizes, ageRule, tone = "dark", 
       <p className="eyebrow pt-1">Step 3 — tag 2 friends and share the giveaway post</p>
       <fieldset className="space-y-2.5 pt-1">
         <legend className="sr-only">Confirm eligibility</legend>
-        <label className="check"><input type="checkbox" name="age" required /> <span>{ageRule}</span></label>
-        <label className="check"><input type="checkbox" name="uk" required /> <span>I live in the UK</span></label>
-        <label className="check"><input type="checkbox" name="followed" required /> <span>I follow {SITE.instagramHandle} on Instagram</span></label>
-        <label className="check"><input type="checkbox" name="terms" required /> <span>I accept the <Link href="/legal/giveaway-terms" className="underline" target="_blank">Giveaway Terms</Link></span></label>
+        <label className="check"><input type="checkbox" name="age" defaultChecked={v?.age} required /> <span>{ageRule}</span></label>
+        <label className="check"><input type="checkbox" name="uk" defaultChecked={v?.uk} required /> <span>I live in the UK</span></label>
+        <label className="check"><input type="checkbox" name="followed" defaultChecked={v?.followed} required /> <span>I follow {SITE.instagramHandle} on Instagram</span></label>
+        <label className="check"><input type="checkbox" name="terms" defaultChecked={v?.terms} required /> <span>I accept the <Link href="/legal/giveaway-terms" className="underline" target="_blank">Giveaway Terms</Link></span></label>
         <label className={cn("check border-t pt-3", light ? "border-paper/20" : "border-ink/15")}>
-          <input type="checkbox" name="marketing" /> <span>Optional: email me Velq drops and draws. Your entry doesn&apos;t depend on this.</span>
+          <input type="checkbox" name="marketing" defaultChecked={v?.marketing} /> <span>Optional: email me Velq drops and draws. Your entry doesn&apos;t depend on this.</span>
         </label>
       </fieldset>
       {state.error && (

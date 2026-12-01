@@ -106,9 +106,10 @@ async function main() {
     await prisma.competition.create({
       data: {
         slug: "supreme-tnf-shell",
-        status: "LIVE",
+        // DRAFT so the skill question, dates and copy can still be confirmed in /admin.
+        // Rules lock the moment it goes LIVE. Go live only after the terms have been checked.
+        status: "DRAFT",
         isHero: true,
-        liveAt: new Date(),
         title: "Supreme x The North Face Shell Jacket",
         headline: "WIN A SUPREME x THE NORTH FACE SHELL JACKET",
         cashHeadline: "OR TAKE £400 CASH",
@@ -158,7 +159,7 @@ async function main() {
     await prisma.giveaway.create({
       data: {
         slug: "free-yeezy-slides",
-        status: "LIVE",
+        status: "DRAFT", // set LIVE in /admin once the age rule and Instagram post URL are confirmed
         title: "Free Yeezy Slides",
         headline: "WIN A FREE PAIR OF YEEZY SLIDES",
         subheadline: "FREE ENTRY. NO PURCHASE NEEDED. WINNER PICKS THEIR SIZE.",

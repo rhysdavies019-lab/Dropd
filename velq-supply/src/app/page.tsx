@@ -1,4 +1,6 @@
 import { prisma } from "@/lib/db";
+import { getAdmin } from "@/lib/auth";
+import { DraftBanner } from "@/components/DraftBanner";
 import { heroCompetition, liveGiveaway, publishedWinners, settingsCached, giveawayCount } from "@/lib/data";
 import { listShopProducts, liveBrands, under50 } from "@/lib/shop";
 import { Hero } from "@/components/home/Hero";
@@ -10,7 +12,7 @@ import { marqueeItems } from "@/lib/marquee";
 import { JsonLd } from "@/components/JsonLd";
 import { SITE } from "@/lib/site";
 
-export const revalidate = 30;
+export const dynamic = "force-dynamic";
 
 export default async function Home() {
   const [hero, giveaway, settings, featured, brands, cheap, winners, reviews] = await Promise.all([
@@ -23,14 +25,23 @@ export default async function Home() {
     publishedWinners(4),
     prisma.review.findMany({ where: { published: true }, orderBy: { createdAt: "desc" }, take: 3 }),
   ]);
-  const entered = giveaway ? await giveawayCount(giveaway.id) : 0;
+  // Admin-only preview of draft hero / giveaway before launch.
+  let previewHero = hero;
+  let previewGiveaway = giveaway;
+  if ((!hero || !giveaway) && (await getAdmin().catch(() => null))) {
+    previewHero ??= await prisma.competition.findFirst({ where: { isHero: true, status: "DRAFT" }, orderBy: { createdAt: "desc" } });
+    previewGiveaway ??= await prisma.giveaway.findFirst({ where: { status: "DRAFT" }, orderBy: { createdAt: "desc" } });
+  }
+  const isPreview = previewHero !== hero || previewGiveaway !== giveaway;
+  const entered = previewGiveaway ? await giveawayCount(previewGiveaway.id) : 0;
   const giveawayLive = Boolean(giveaway && giveaway.status === "LIVE");
   const items = marqueeItems(hero, giveawayLive);
 
   return (
     <>
-      {hero ? (
-        <Hero c={hero} />
+      {isPreview && <DraftBanner kind="homepage" />}
+      {previewHero ? (
+        <Hero c={previewHero} />
       ) : (
         <section className="bg-ink py-24 text-paper">
           <div className="wrap">
@@ -40,7 +51,7 @@ export default async function Home() {
         </section>
       )}
       <Marquee items={items} tone="light" />
-      {giveaway && <GiveawayStrip g={giveaway} entered={entered} ageRule={settings.giveawayAgeRule} />}
+      {previewGiveaway && <GiveawayStrip g={previewGiveaway} entered={entered} ageRule={settings.giveawayAgeRule} mainDrawHref={hero ? `/competitions/${hero.slug}` : undefined} />}
       <TrustStrip cap={hero?.ticketCap ?? 349} />
       <HowItWorks />
       <FeaturedPieces products={featured.slice(0, 8)} />

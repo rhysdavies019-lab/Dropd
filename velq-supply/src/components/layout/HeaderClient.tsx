@@ -15,11 +15,19 @@ const NAV = [
   { href: "/winners", label: "Winners" },
 ];
 
-export function HeaderClient({ announcement, signedIn, giveawayHref }: { announcement: string | null; signedIn: boolean; giveawayHref: string }) {
+export function HeaderClient({ announcement, giveawayHref }: { announcement: string | null; giveawayHref: string }) {
   const [open, setOpen] = useState(false);
+  // Signed-in state is fetched in the browser so cached pages stay static.
+  const [signedIn, setSignedIn] = useState(false);
   const pathname = usePathname();
   const { count, ready } = useCart();
   useEffect(() => setOpen(false), [pathname]);
+  useEffect(() => {
+    fetch("/api/me", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => setSignedIn(Boolean(d.signedIn)))
+      .catch(() => {});
+  }, [pathname]);
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";
   }, [open]);

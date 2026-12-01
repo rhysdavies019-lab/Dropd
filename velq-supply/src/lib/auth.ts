@@ -1,6 +1,8 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { cache } from "react";
+import { Prisma } from "@prisma/client";
 import { createHash, randomBytes } from "crypto";
 import { prisma } from "./db";
 import { supabaseServer } from "./supabase/server";
@@ -41,8 +43,18 @@ export function newReferralCode() {
   return randomBytes(5).toString("base64url").replace(/[-_]/g, "x").toUpperCase().slice(0, 7);
 }
 
-/** Returns the signed-in user's profile row, creating it on first sight. */
-export async function getCurrentUser() {
+/** Returns the signed-in user's profile row, creating it on first sight. Cached per request. */
+export const getCurrentUser = cache(async () => {
+  try {
+    return await loadCurrentUser();
+  } catch (e) {
+    // Two parallel first requests can race to create the profile — the loser just re-reads it.
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") return loadCurrentUser();
+    throw e;
+  }
+});
+
+async function loadCurrentUser() {
   const identity = await getIdentity();
   if (!identity) return null;
   const existing = await prisma.user.findUnique({ where: { id: identity.id } });

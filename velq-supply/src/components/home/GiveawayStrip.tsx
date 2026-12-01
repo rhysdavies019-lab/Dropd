@@ -7,7 +7,7 @@ import { GiveawayForm } from "@/components/giveaway/GiveawayForm";
 import { drawDateLong } from "@/lib/format";
 import { Reveal } from "@/components/motion/Reveal";
 
-export function GiveawayStrip({ g, entered, ageRule }: { g: Giveaway; entered: number; ageRule: string }) {
+export function GiveawayStrip({ g, entered, ageRule, mainDrawHref }: { g: Giveaway; entered: number; ageRule: string; mainDrawHref?: string }) {
   const open = g.status === "LIVE" && g.closesAt > new Date();
   return (
     <section className="border-b-2 border-ink bg-cream" aria-labelledby="giveaway-strip-title">
@@ -36,7 +36,7 @@ export function GiveawayStrip({ g, entered, ageRule }: { g: Giveaway; entered: n
         </Reveal>
         <Reveal delay={0.08}>
           {open ? (
-            <GiveawayForm giveawayId={g.id} slug={g.slug} sizes={g.sizesOffered} ageRule={ageRule} compact />
+            <GiveawayForm giveawayId={g.id} slug={g.slug} sizes={g.sizesOffered} ageRule={ageRule} compact mainDrawHref={mainDrawHref} />
           ) : (
             <div className="border-2 border-ink p-6">
               <p className="font-display text-3xl">Entries closed</p>

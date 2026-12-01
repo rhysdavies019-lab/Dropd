@@ -9,6 +9,7 @@ import { Analytics } from "@/components/Analytics";
 import { BrandIntro, introHeadScript } from "@/components/motion/BrandIntro";
 import { JsonLd } from "@/components/JsonLd";
 import { SITE } from "@/lib/site";
+import { HideOnAdmin } from "@/components/layout/HideOnAdmin";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
@@ -40,11 +41,17 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             address: { "@type": "PostalAddress", streetAddress: "128 City Road", addressLocality: "London", postalCode: "EC1V 2NX", addressCountry: "GB" },
           }}
         />
-        <BrandIntro />
+        <HideOnAdmin>
+          <BrandIntro />
+        </HideOnAdmin>
         <CartProvider>
-          <Header />
+          <HideOnAdmin>
+            <Header />
+          </HideOnAdmin>
           <main id="main">{children}</main>
-          <Footer />
+          <HideOnAdmin>
+            <Footer />
+          </HideOnAdmin>
         </CartProvider>
         <Analytics />
       </body>

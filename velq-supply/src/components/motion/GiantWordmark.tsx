@@ -12,7 +12,7 @@ export function GiantWordmark({ className, tone = "dark" }: { className?: string
   return (
     <div ref={ref} aria-hidden className={cn("pointer-events-none absolute inset-x-0 select-none overflow-hidden", className)}>
       <motion.div
-        style={reduce ? undefined : { x }}
+        style={{ x: reduce ? 0 : x }}
         className={cn("whitespace-nowrap font-display text-[clamp(120px,24vw,360px)] leading-none text-outline", tone === "dark" ? "text-ink/[0.07]" : "text-paper/[0.09]")}
       >
         VELQ SUPPLY VELQ SUPPLY
