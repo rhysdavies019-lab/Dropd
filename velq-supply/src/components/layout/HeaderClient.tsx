@@ -49,6 +49,14 @@ export function HeaderClient({ announcement, giveawayHref }: { announcement: str
       .then((d) => setSignedIn(Boolean(d.signedIn)))
       .catch(() => {});
   }, [pathname]);
+  // Expose the header height so pinned sections sit just under it.
+  useEffect(() => {
+    const el = document.getElementById("site-header");
+    if (!el) return;
+    const ro = new ResizeObserver(() => document.documentElement.style.setProperty("--header-h", `${el.offsetHeight}px`));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   useEffect(() => {
     const on = () => setScrolled(window.scrollY > 8);
     on();
@@ -67,7 +75,7 @@ export function HeaderClient({ announcement, giveawayHref }: { announcement: str
 
   return (
     <>
-      <header className="sticky top-0 z-50">
+      <header id="site-header" className="sticky top-0 z-50">
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-full focus:bg-gold focus:px-4 focus:py-2 focus:text-base">
           Skip to content
         </a>

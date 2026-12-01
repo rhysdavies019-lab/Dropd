@@ -1,39 +1,27 @@
 import { prisma } from "@/lib/db";
 import { getAdmin } from "@/lib/auth";
 import { heroCompetition, liveGiveaway, publishedWinners, settingsCached, giveawayCount } from "@/lib/data";
-import { listShopProducts, liveBrands, under50 } from "@/lib/shop";
+import { listShopProducts } from "@/lib/shop";
 import { recentActivity } from "@/lib/activity";
-import { Hero } from "@/components/home/Hero";
-import { GiveawayStrip } from "@/components/home/GiveawayStrip";
+import { HeroCard } from "@/components/home/HeroCard";
+import { EnterSection } from "@/components/home/EnterSection";
 import { ActivityTicker } from "@/components/home/ActivityTicker";
 import { DraftBanner } from "@/components/DraftBanner";
-import {
-  CheckedInHand,
-  EmailSection,
-  FeaturedPieces,
-  HowItWorks,
-  InstagramSection,
-  LiveCompetitions,
-  Reviews,
-  SellAndSource,
-  ShopByBrand,
-  TrustStrip,
-  Under50,
-  WinnersStrip,
-} from "@/components/home/Sections";
+import { VelocityMarquee } from "@/components/fx/VelocityMarquee";
+import { HorizontalSteps } from "@/components/fx/HorizontalSteps";
+import { BigLinks, CheckedStatement, DropList, FeaturedHand, GiveawayPack, LiveDrops, Social, WinnersWall } from "@/components/home/Drops";
+import { gbp } from "@/lib/format";
 import { JsonLd } from "@/components/JsonLd";
 import { SITE } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  const [hero, giveaway, settings, featured, brands, cheap, winners, reviews, liveComps, activity] = await Promise.all([
+  const [hero, giveaway, settings, featured, winners, reviews, liveComps, activity] = await Promise.all([
     heroCompetition(),
     liveGiveaway(),
     settingsCached(),
     listShopProducts({ sort: "newest" }),
-    liveBrands(),
-    under50(),
     publishedWinners(8),
     prisma.review.findMany({ where: { published: true }, orderBy: { createdAt: "desc" }, take: 3 }),
     prisma.competition.findMany({ where: { status: "LIVE" }, orderBy: [{ isHero: "desc" }, { closesAt: "asc" }] }),
@@ -52,37 +40,46 @@ export default async function Home() {
   const giveawayLive = Boolean(giveaway && giveaway.status === "LIVE");
   const cards = liveComps.length ? liveComps : previewHero ? [previewHero] : [];
 
+  const marquee = previewHero
+    ? [`Win the ${previewHero.prizeName.replace(/^Supreme x The North Face /, "Supreme x TNF ")}`, `${gbp(previewHero.ticketPricePence)} a ticket`, "Any size", ...(previewHero.cashAlternativePence ? [`Or ${gbp(previewHero.cashAlternativePence, { trim: true })} cash`] : []), "Drawn live"]
+    : ["Quality goods", "Real community", "Checked in hand"];
+
   return (
-    <div className="space-y-14 pb-10 sm:space-y-20">
+    <div className="space-y-20 pb-16 sm:space-y-28">
       <div>
         {isPreview && <DraftBanner kind="homepage" />}
         {previewHero ? (
-          <Hero c={previewHero} />
+          <HeroCard c={previewHero} />
         ) : (
-          <section className="wrap pt-6">
-            <div className="card p-10 text-center">
-              <h1 className="text-huge">Next drop loading</h1>
-              <p className="mt-3 text-muted">Follow {SITE.instagramHandle} for the next draw.</p>
-            </div>
+          <section className="wrap py-24">
+            <h1 className="font-mega text-mega">Next drop loading</h1>
+            <p className="mt-3 text-muted">Follow {SITE.instagramHandle} for the next draw.</p>
           </section>
         )}
+        {previewHero && <EnterSection c={previewHero} />}
         <ActivityTicker items={activity} />
       </div>
-      <TrustStrip cap={previewHero?.ticketCap ?? 349} />
-      {cards.length > 0 && <LiveCompetitions comps={cards} teaser={settings.nextDrawTeaser} />}
+      <VelocityMarquee items={marquee} />
+      {cards.length > 0 && <LiveDrops comps={cards} teaser={settings.nextDrawTeaser} />}
       {previewGiveaway && (
-        <GiveawayStrip g={previewGiveaway} entered={entered} ageRule={settings.giveawayAgeRule} mainDrawHref={previewHero ? `/competitions/${previewHero.slug}` : undefined} />
+        <GiveawayPack g={previewGiveaway} entered={entered} ageRule={settings.giveawayAgeRule} mainDrawHref={previewHero ? `/competitions/${previewHero.slug}` : undefined} />
       )}
-      <HowItWorks />
-      <FeaturedPieces products={featured.slice(0, 10)} />
-      <CheckedInHand />
-      <ShopByBrand brands={brands} />
-      <Under50 products={cheap} />
-      <WinnersStrip winners={winners} nextDrawAt={previewHero?.drawAt ?? null} />
-      <SellAndSource />
-      <InstagramSection giveawayPostUrl={giveaway?.instagramPostUrl ?? null} giveawayLive={giveawayLive} />
-      <Reviews reviews={reviews} />
-      <EmailSection />
+      <HorizontalSteps
+        eyebrow="How it works"
+        title="Three steps"
+        steps={[
+          { n: "01", t: "Pick your tickets", d: `Every ticket has its own number. ${previewHero ? `Max ${previewHero.maxPerPerson} per person, ${previewHero.ticketCap} tickets total — never extended.` : ""}` },
+          { n: "02", t: "Answer one question", d: "A quick multiple-choice skill question before you pay. Get it right and you're in. Prefer not to pay? Enter free by post — same odds." },
+          { n: "03", t: "Watch it live", d: `Drawn live on Instagram ${SITE.instagramHandle} on the date shown, however many sell. Winner announced the same night.` },
+        ]}
+      />
+      <FeaturedHand products={featured.slice(0, 5)} />
+      <CheckedStatement />
+      <WinnersWall winners={winners} nextDrawAt={previewHero?.drawAt ?? null} />
+      <BigLinks />
+      <VelocityMarquee items={[SITE.instagramHandle.toUpperCase(), "Follow the drop", "Stockroom daily", "Drawn live"]} reverse baseSpeed={2} />
+      <Social giveawayPostUrl={giveawayLive ? giveaway?.instagramPostUrl ?? null : null} reviews={reviews} />
+      <DropList />
       {hero && (
         <JsonLd
           data={{
