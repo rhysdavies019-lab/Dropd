@@ -29,8 +29,8 @@ export default async function CompetitionsPage() {
             </Reveal>
           ))}
           <Reveal delay={live.length * 0.06}>
-            <a href={SITE.instagramUrl} target="_blank" rel="noopener" className="flex aspect-[4/5] h-full flex-col justify-between border-2 border-dashed border-ink p-6 md:aspect-auto md:min-h-[520px]">
-              <span className="eyebrow text-smoke">Coming next</span>
+            <a href={SITE.instagramUrl} target="_blank" rel="noopener" className="flex aspect-[4/5] h-full flex-col justify-between border-2 border-dashed border-line p-6 md:aspect-auto md:min-h-[520px] rounded-2xl">
+              <span className="eyebrow text-muted">Coming next</span>
               <span className="font-display text-[44px] leading-[0.92]">{settings.nextDrawTeaser}</span>
               <span className="eyebrow">Follow {SITE.instagramHandle} ↗</span>
             </a>

@@ -23,7 +23,7 @@ export function LegalShell({ eyebrow = "Legal", title, intro, current, updated, 
           <ul className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:flex-col lg:px-0">
             {LINKS.map(([href, label]) => (
               <li key={href} className="shrink-0">
-                <Link href={href} aria-current={current === href ? "page" : undefined} className={`eyebrow block border-2 px-3 py-2 ${current === href ? "border-ink bg-ink text-paper" : "border-ink/20 hover:border-ink"}`}>
+                <Link href={href} aria-current={current === href ? "page" : undefined} className={`eyebrow block border-2 px-3 py-2 ${current === href ? "border-gold bg-gold text-base shadow-glow" : "border-line bg-surface hover:border-gold/50"} rounded-2xl`}>
                   {label}
                 </Link>
               </li>
@@ -32,8 +32,8 @@ export function LegalShell({ eyebrow = "Legal", title, intro, current, updated, 
         </nav>
         <article className="prose-velq min-w-0 max-w-3xl text-[15px]">
           {children}
-          <div className="mt-12 border-t-2 border-ink pt-6 text-[13px] text-smoke">
-            <p className="mb-1 font-semibold text-ink">Promoter and seller</p>
+          <div className="mt-12 border-t border-line pt-6 text-[13px] text-muted">
+            <p className="mb-1 font-semibold text-fg">Promoter and seller</p>
             <p className="mb-1">
               {SITE.promoter}, company no. {SITE.companyNumber}. Registered office: {SITE.registeredOffice}. {SITE.vatNote}
             </p>

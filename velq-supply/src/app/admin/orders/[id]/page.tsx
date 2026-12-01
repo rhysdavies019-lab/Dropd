@@ -22,10 +22,10 @@ export default async function OrderDetail({ params, searchParams }: { params: Pr
       <Flash sp={sp} />
       <Card title="SUMMARY">
         <dl className="grid gap-x-6 gap-y-2 text-[14px] sm:grid-cols-2">
-          <div><dt className="eyebrow text-smoke">Customer</dt><dd>{o.user ? `${o.user.firstName ?? ""} ${o.user.lastName ?? ""}`.trim() || "—" : "Guest"} · {o.email || "—"}</dd></div>
-          <div><dt className="eyebrow text-smoke">Created / paid</dt><dd>{dateTime(o.createdAt)}{o.paidAt ? ` · paid ${dateTime(o.paidAt)}` : ""}</dd></div>
-          <div><dt className="eyebrow text-smoke">Totals</dt><dd>Subtotal {gbp(o.subtotalPence)} · Delivery {gbp(o.shippingPence)}{o.creditAppliedPence ? ` · Credit −${gbp(o.creditAppliedPence)}` : ""} · <strong>Total {gbp(o.totalPence)}</strong></dd></div>
-          <div><dt className="eyebrow text-smoke">Payment</dt><dd>{o.stripePaymentIntentId ?? "—"}{o.cardFunding ? ` · ${o.cardFunding} card` : ""}</dd></div>
+          <div><dt className="eyebrow text-muted">Customer</dt><dd>{o.user ? `${o.user.firstName ?? ""} ${o.user.lastName ?? ""}`.trim() || "—" : "Guest"} · {o.email || "—"}</dd></div>
+          <div><dt className="eyebrow text-muted">Created / paid</dt><dd>{dateTime(o.createdAt)}{o.paidAt ? ` · paid ${dateTime(o.paidAt)}` : ""}</dd></div>
+          <div><dt className="eyebrow text-muted">Totals</dt><dd>Subtotal {gbp(o.subtotalPence)} · Delivery {gbp(o.shippingPence)}{o.creditAppliedPence ? ` · Credit −${gbp(o.creditAppliedPence)}` : ""} · <strong>Total {gbp(o.totalPence)}</strong></dd></div>
+          <div><dt className="eyebrow text-muted">Payment</dt><dd>{o.stripePaymentIntentId ?? "—"}{o.cardFunding ? ` · ${o.cardFunding} card` : ""}</dd></div>
           {o.refundReason && <div className="sm:col-span-2"><dt className="eyebrow text-[#B00020]">Refund reason</dt><dd>{o.refundReason}</dd></div>}
         </dl>
       </Card>
@@ -34,7 +34,7 @@ export default async function OrderDetail({ params, searchParams }: { params: Pr
         <Card title="TICKETS">
           <p className="mb-2 text-[14px]">{o.ticketQty} × {o.competition?.title}</p>
           <p className="font-display text-[22px]">{o.tickets.length ? o.tickets.map((t) => `#${t.number}`).join("  ") : "No tickets allocated"}</p>
-          {o.skillAttempt && <p className="mt-2 text-[12px] text-smoke">Skill answer: “{o.skillAttempt.chosenAnswer}” ({o.skillAttempt.correct ? "correct" : "wrong"}) at {o.skillAttempt.answeredAt ? dateTime(o.skillAttempt.answeredAt) : "—"}</p>}
+          {o.skillAttempt && <p className="mt-2 text-[12px] text-muted">Skill answer: “{o.skillAttempt.chosenAnswer}” ({o.skillAttempt.correct ? "correct" : "wrong"}) at {o.skillAttempt.answeredAt ? dateTime(o.skillAttempt.answeredAt) : "—"}</p>}
         </Card>
       ) : (
         <>
@@ -50,7 +50,7 @@ export default async function OrderDetail({ params, searchParams }: { params: Pr
               <address className="not-italic text-[14px] leading-relaxed">
                 {o.shippingName}<br />{addr.line1}{addr.line2 ? <><br />{addr.line2}</> : null}<br />{addr.city}{addr.state ? `, ${addr.state}` : ""}<br />{addr.postal_code}<br />{addr.country}{addr.phone ? <><br />{addr.phone}</> : null}
               </address>
-            ) : <p className="text-[14px] text-smoke">No address yet (unpaid).</p>}
+            ) : <p className="text-[14px] text-muted">No address yet (unpaid).</p>}
             {o.trackingNumber && <p className="mt-3 text-[14px]">Tracking: <strong>{o.trackingNumber}</strong> · dispatched {o.dispatchedAt ? dateTime(o.dispatchedAt) : ""}</p>}
             {(o.status === "PAID" || o.status === "DISPATCHED") && (
               <form action={dispatchOrderAction.bind(null, o.id)} className="mt-4 flex flex-wrap items-end gap-2">

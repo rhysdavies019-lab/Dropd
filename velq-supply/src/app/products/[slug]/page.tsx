@@ -52,22 +52,22 @@ export default async function ProductPage({ params }: Props) {
       <section className="wrap grid gap-8 py-8 lg:grid-cols-[1.15fr_1fr] lg:gap-14 lg:py-12">
         <Gallery images={p.images} alt={`${p.name}${p.colour ? ` — ${p.colour}` : ""}`} />
         <div className="flex flex-col gap-5">
-          <nav aria-label="Breadcrumb" className="eyebrow text-smoke">
+          <nav aria-label="Breadcrumb" className="eyebrow text-muted">
             <Link href="/shop">Shop</Link> / <span>{p.brand}</span>
           </nav>
           <div className="flex flex-wrap items-center gap-2">
             <CheckedStamp large />
             <span className="chip">{p.condition === "BRAND_NEW" ? "Brand new" : "Pre-owned"}</span>
-            {soldOut && <span className="chip border-ink bg-ink text-paper">Sold out</span>}
+            {soldOut && <span className="chip border-line bg-raised text-fg">Sold out</span>}
           </div>
           <h1 className="text-[clamp(2.2rem,6vw,4rem)] leading-[0.9]">{p.name}</h1>
           <p className="font-display text-[44px] leading-none">
             {varied && <span className="mr-2 font-sans text-[12px] font-bold uppercase tracking-wider">from</span>}
             {gbp(price)}
           </p>
-          <p className="-mt-3 text-[12px] text-smoke">{SITE.vatNote}</p>
+          <p className="-mt-3 text-[12px] text-muted">{SITE.vatNote}</p>
           {soldOut ? (
-            <div className="border-2 border-ink bg-cream p-5">
+            <div className="border border-line bg-raised p-5 rounded-2xl">
               <p className="font-display text-[28px] leading-none">This one&apos;s gone</p>
               <p className="mt-2 text-[14px]">Want one like it? Tell us your size and budget and we&apos;ll try to find it.</p>
               <Link href={`/sourcing?item=${encodeURIComponent(p.name)}`} className="btn mt-4">Ask us to source it</Link>
@@ -75,7 +75,7 @@ export default async function ProductPage({ params }: Props) {
           ) : (
             <AddToCart product={{ id: p.id, slug: p.slug, name: p.name, brand: p.brand, pricePence: p.pricePence, image: p.images[0] }} variants={p.variants.map((v) => ({ id: v.id, size: v.size, stock: v.stock, pricePence: v.pricePence }))} />
           )}
-          <ul className="space-y-2 border-y-2 border-ink py-4 text-[14px]">
+          <ul className="space-y-2 border-y border-line py-4 text-[14px]">
             <li><strong>Checked in hand.</strong> Inspected and photographed in detail before listing — what you see is what you get.</li>
             <li><strong>Tracked delivery.</strong> Royal Mail Tracked, {settings.deliveryPricePence ? gbp(settings.deliveryPricePence) : "price shown at checkout"}. UK only.</li>
             <li><strong>Returns.</strong> 14 days to change your mind on shop orders. <Link href="/legal/shop-terms" className="underline">Returns policy</Link></li>
@@ -89,7 +89,7 @@ export default async function ProductPage({ params }: Props) {
             </tbody>
           </table>
           {p.showAuthNotes && (p.authChecker || p.authResult) && (
-            <div className="border-2 border-gold p-4 text-[14px]">
+            <div className="border-2 border-gold p-4 text-[14px] rounded-2xl">
               <p className="eyebrow mb-1">Authenticity notes</p>
               <p>
                 {p.authResult}
@@ -101,7 +101,7 @@ export default async function ProductPage({ params }: Props) {
         </div>
       </section>
       {related.length > 0 && (
-        <section className="wrap border-t-2 border-ink py-12">
+        <section className="wrap border-t border-line py-12">
           <Reveal><h2 className="mb-8 text-big">You may also like</h2></Reveal>
           <div className="grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-5 lg:grid-cols-4">
             {related.map((r) => <ProductCard key={r.id} product={r} />)}

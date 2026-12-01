@@ -30,11 +30,11 @@ export default async function GiveawayDraw({ params, searchParams }: { params: P
       </Card>
 
       <Card title="STEP 2 — DRAW A WINNER">
-        <p className="mb-3 text-[13px] text-smoke">Random pick (crypto RNG) from non-disqualified entries, logged. Drawing again excludes everyone already drawn — use it for a redraw if the winner didn&apos;t follow / tag / share or doesn&apos;t claim.</p>
+        <p className="mb-3 text-[13px] text-muted">Random pick (crypto RNG) from non-disqualified entries, logged. Drawing again excludes everyone already drawn — use it for a redraw if the winner didn&apos;t follow / tag / share or doesn&apos;t claim.</p>
         <form action={drawGiveawayAction.bind(null, id)}><Submit variant={g.winnerEntryId ? "ghost" : "solid"}>{g.winnerEntryId ? "Redraw" : "Draw winner"}</Submit></form>
-        {!closed && <p className="mt-2 text-[12px] text-smoke">Available after close.</p>}
+        {!closed && <p className="mt-2 text-[12px] text-muted">Available after close.</p>}
         {winner && (
-          <div className="mt-4 border-2 border-ink bg-cream p-4 text-[14px]">
+          <div className="mt-4 border border-line bg-raised p-4 text-[14px] rounded-2xl">
             <p className="font-display text-[28px] leading-none">@{winner.instagramHandle}</p>
             <p className="mt-2"><strong>{winner.name}</strong> · {winner.email} · UK {winner.size}</p>
             <a className="mt-1 inline-block underline" href={`https://www.instagram.com/${winner.instagramHandle}/`} target="_blank" rel="noopener">Check their profile ↗</a>
@@ -55,7 +55,7 @@ export default async function GiveawayDraw({ params, searchParams }: { params: P
           <Input label="Winner first name" name="firstName" required defaultValue={g.winnerFirstName ?? ""} disabled={!winner} />
           <Input label="Town" name="town" defaultValue={g.winnerTown ?? ""} disabled={!winner} />
           <Input label="Draw video URL" name="videoUrl" type="url" defaultValue={g.drawVideoUrl ?? ""} disabled={!winner} />
-          <div className="sm:col-span-3"><Submit>{g.resultPublishedAt ? "Update result" : "Publish result"}</Submit> {!g.stepsVerified && <span className="ml-2 text-[12px] text-smoke">Requires steps verified.</span>}</div>
+          <div className="sm:col-span-3"><Submit>{g.resultPublishedAt ? "Update result" : "Publish result"}</Submit> {!g.stepsVerified && <span className="ml-2 text-[12px] text-muted">Requires steps verified.</span>}</div>
         </form>
         {winner && <form action={giveawayWinnerEmailAction.bind(null, id)} className="mt-4"><Submit variant="ghost">Send winner email</Submit></form>}
       </Card>

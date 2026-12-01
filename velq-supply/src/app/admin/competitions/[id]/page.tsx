@@ -25,7 +25,7 @@ export default async function EditCompetition({ params, searchParams }: { params
         <Link href={`/competitions/${c.slug}`} target="_blank" className="btn btn-ghost min-h-[42px] px-4 text-[12px]">View ↗</Link>
       </AdminTitle>
       <Flash sp={sp} />
-      <p className="mb-4 text-[13px] text-smoke">{c.soldCount} of {c.ticketCap} tickets allocated · {c._count.orders} orders · {c._count.postalEntries} postcards logged</p>
+      <p className="mb-4 text-[13px] text-muted">{c.soldCount} of {c.ticketCap} tickets allocated · {c._count.orders} orders · {c._count.postalEntries} postcards logged</p>
       <Card title="COMPETITION"><CompetitionForm action={updateCompetitionAction.bind(null, c.id)} c={c} products={products} defaults={{ drawAt: settings.liveDrawAt }} /></Card>
       <PhotoManager kind="competition" id={c.id} images={c.images} note="Own photos only (shell-1.jpg … shell-5.jpg). The first photo is the hero image." />
       <Card title="ARCHIVE / DELETE" id="danger">

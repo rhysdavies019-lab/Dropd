@@ -4,8 +4,8 @@ import { useActionState } from "react";
 import { forgotPassword, login, register, resetPassword, type AuthState } from "@/app/actions/auth";
 
 function Msg({ state }: { state: AuthState }) {
-  if (state.error) return <p role="alert" className="border-2 border-ink bg-cream p-3 text-[14px] font-semibold">{state.error}</p>;
-  if (state.message) return <p role="status" className="border-2 border-ink bg-cream p-3 text-[14px] font-semibold">{state.message}</p>;
+  if (state.error) return <p role="alert" className="border border-line bg-raised p-3 text-[14px] font-semibold rounded-2xl">{state.error}</p>;
+  if (state.message) return <p role="status" className="border border-line bg-raised p-3 text-[14px] font-semibold rounded-2xl">{state.message}</p>;
   return null;
 }
 
@@ -22,7 +22,7 @@ export function LoginForm({ next, devMode }: { next: string; devMode: boolean })
         <label htmlFor="password" className="label">Password</label>
         <input id="password" name="password" type="password" required autoComplete="current-password" className="field" />
       </div>
-      {devMode && <p className="text-[12px] text-smoke">Dev mode: any password works (Supabase not configured).</p>}
+      {devMode && <p className="text-[12px] text-muted">Dev mode: any password works (Supabase not configured).</p>}
       <Msg state={state} />
       <button className="btn w-full" disabled={pending}>{pending ? "Logging in…" : "Log in"}</button>
       <div className="flex justify-between text-[14px]">
@@ -66,14 +66,14 @@ export function RegisterForm({ next }: { next: string }) {
           <input id="dob" name="dob" type="date" autoComplete="bday" className="field" />
         </div>
       </div>
-      <p className="text-[12px] text-smoke">You need to be 18+ to enter paid competitions. We check your date of birth at entry and ID before any prize is released.</p>
+      <p className="text-[12px] text-muted">You need to be 18+ to enter paid competitions. We check your date of birth at entry and ID before any prize is released.</p>
       <label className="check text-[13px]">
         <input type="checkbox" name="marketing" /> <span>Optional: email me Velq drops and draws. You can enter without this.</span>
       </label>
       <Msg state={state} />
       <button className="btn w-full" disabled={pending}>{pending ? "Creating…" : "Create account"}</button>
       <p className="text-[14px]">Already have one? <Link href={`/login?next=${encodeURIComponent(next)}`} className="underline">Log in</Link></p>
-      <p className="text-[12px] text-smoke">By creating an account you agree to our <Link href="/legal/privacy" className="underline">privacy policy</Link>.</p>
+      <p className="text-[12px] text-muted">By creating an account you agree to our <Link href="/legal/privacy" className="underline">privacy policy</Link>.</p>
     </form>
   );
 }

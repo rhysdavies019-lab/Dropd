@@ -47,20 +47,20 @@ export default async function MyTickets() {
             const status = c.resultPublishedAt ? "Result published" : c.status === "LIVE" && c.closesAt > new Date() ? "Live — draw to come" : "Closed — awaiting live draw";
             const won = c.resultPublishedAt && c.winnerTicket && t.some((x) => x.number === c.winnerTicket);
             return (
-              <article key={c.id} className="border-2 border-ink">
-                <header className="flex flex-wrap items-start justify-between gap-3 border-b-2 border-ink p-4">
+              <article key={c.id} className="border border-line rounded-2xl">
+                <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line p-4">
                   <div>
                     <h2 className="text-[26px] leading-none"><Link href={`/competitions/${c.slug}`}>{c.title}</Link></h2>
-                    <p className="eyebrow mt-2 text-smoke">Draw {drawDateLong(c.drawAt)} · {status}</p>
+                    <p className="eyebrow mt-2 text-muted">Draw {drawDateLong(c.drawAt)} · {status}</p>
                   </div>
                   {won && <span className="eyebrow bg-gold px-2 py-1">Winning ticket</span>}
                 </header>
                 <div className="p-4">
                   <ul className="flex flex-wrap gap-2">
                     {t.map((x) => (
-                      <li key={x.id} className={`border-2 px-3 py-2 ${c.winnerTicket === x.number ? "border-gold bg-gold" : "border-ink"}`}>
+                      <li key={x.id} className={`border-2 px-3 py-2 ${c.winnerTicket === x.number ? "border-gold bg-gold" : "border-line"} rounded-2xl`}>
                         <span className="tabular font-display text-[22px]">#{x.number}</span>
-                        <span className="ml-2 text-[11px] uppercase tracking-wider text-smoke">{SOURCE[x.source]}</span>
+                        <span className="ml-2 text-[11px] uppercase tracking-wider text-muted">{SOURCE[x.source]}</span>
                       </li>
                     ))}
                   </ul>
@@ -74,22 +74,22 @@ export default async function MyTickets() {
           })}
         </div>
         <aside className="space-y-4">
-          <div className="border-2 border-ink p-5">
-            <p className="eyebrow text-smoke">Spend this month</p>
+          <div className="border border-line p-5 rounded-2xl">
+            <p className="eyebrow text-muted">Spend this month</p>
             <p className="mt-2 font-display text-[40px] leading-none">{gbp(spent)}</p>
             <p className="mt-2 text-[13px]">Your limit: <strong>{gbp(limit)}</strong> a month. <Link href="/account#spend" className="underline">Change it</Link></p>
             <p className="mt-1 text-[13px]">On credit cards: {gbp(creditSpent)} of {gbp(settings.creditCardMonthlyCapPence)} cap.</p>
-            <p className="mt-1 text-[13px] text-smoke">All-time competition spend: {gbp(allTime._sum.totalPence ?? 0)}</p>
+            <p className="mt-1 text-[13px] text-muted">All-time competition spend: {gbp(allTime._sum.totalPence ?? 0)}</p>
           </div>
-          <div className="border-2 border-ink p-5">
-            <p className="eyebrow text-smoke">Entry streak</p>
+          <div className="border border-line p-5 rounded-2xl">
+            <p className="eyebrow text-muted">Entry streak</p>
             <p className="mt-2 font-display text-[40px] leading-none">{streak}</p>
-            <p className="mt-2 text-[13px] text-smoke">Consecutive draws entered. Just for fun — it never affects your odds.</p>
+            <p className="mt-2 text-[13px] text-muted">Consecutive draws entered. Just for fun — it never affects your odds.</p>
           </div>
           {user.freeEntryCredits > 0 && (
-            <div className="border-2 border-ink bg-cream p-5 text-[14px]">You have <strong>{user.freeEntryCredits}</strong> free entr{user.freeEntryCredits === 1 ? "y" : "ies"} from referrals. Use one on any live competition — the skill question still applies.</div>
+            <div className="border border-line bg-raised p-5 text-[14px] rounded-2xl">You have <strong>{user.freeEntryCredits}</strong> free entr{user.freeEntryCredits === 1 ? "y" : "ies"} from referrals. Use one on any live competition — the skill question still applies.</div>
           )}
-          <p className="text-[12px] text-smoke">Please play responsibly. Set a lower limit any time — it applies instantly.</p>
+          <p className="text-[12px] text-muted">Please play responsibly. Set a lower limit any time — it applies instantly.</p>
         </aside>
       </section>
     </>

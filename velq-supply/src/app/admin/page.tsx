@@ -43,7 +43,7 @@ export default async function AdminDashboard() {
               <td className="tabular">{c.soldCount} / {c.ticketCap}</td>
               <td>
                 <div className="flex items-center gap-2">
-                  <div className="h-2 w-24 bg-ink/10"><div className="h-2 bg-ink" style={{ width: `${pct(c.soldCount, c.ticketCap)}%` }} /></div>
+                  <div className="h-2 w-24 bg-fg/10"><div className="h-2 bg-raised" style={{ width: `${pct(c.soldCount, c.ticketCap)}%` }} /></div>
                   {pct(c.soldCount, c.ticketCap)}%
                 </div>
               </td>

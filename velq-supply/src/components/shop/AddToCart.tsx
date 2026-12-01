@@ -33,9 +33,9 @@ export function AddToCart({ product, variants }: { product: { id: string; slug: 
               aria-pressed={selected === x.id}
               aria-label={`Size ${x.size}${x.stock <= 0 ? " — sold out" : ""}`}
               className={cn(
-                "relative min-h-[48px] border-2 text-[15px] font-bold",
-                selected === x.id ? "border-ink bg-ink text-paper" : "border-ink/25 hover:border-ink",
-                x.stock <= 0 && "cursor-not-allowed text-smoke line-through opacity-50 hover:border-ink/25",
+                "relative min-h-[48px] border-2 text-[15px] font-bold rounded-2xl",
+                selected === x.id ? "border-gold bg-gold text-base shadow-glow" : "border-line bg-surface hover:border-gold/50",
+                x.stock <= 0 && "cursor-not-allowed text-muted line-through opacity-50 hover:border-line",
               )}
             >
               {x.size}
@@ -46,7 +46,7 @@ export function AddToCart({ product, variants }: { product: { id: string; slug: 
       {v && v.stock > 1 && (
         <div className="flex items-center gap-3">
           <span className="label mb-0">Qty</span>
-          <div className="flex border-2 border-ink">
+          <div className="flex border border-line rounded-2xl">
             <button type="button" className="w-10 text-xl" onClick={() => setQty((q) => Math.max(1, q - 1))} aria-label="One fewer">−</button>
             <span className="tabular flex w-10 items-center justify-center font-bold">{qty}</span>
             <button type="button" className="w-10 text-xl" onClick={() => setQty((q) => Math.min(maxQty, q + 1))} aria-label="One more">+</button>
@@ -67,7 +67,7 @@ export function AddToCart({ product, variants }: { product: { id: string; slug: 
         {v ? `Add to bag — ${gbp(price * qty)}` : "Choose a size"}
       </button>
       {added && (
-        <p role="status" className="flex items-center justify-between border-2 border-ink bg-cream p-3 text-[14px] font-semibold">
+        <p role="status" className="flex items-center justify-between border border-line bg-raised p-3 text-[14px] font-semibold rounded-2xl">
           Added to your bag. <Link href="/cart" className="underline">View bag →</Link>
         </p>
       )}

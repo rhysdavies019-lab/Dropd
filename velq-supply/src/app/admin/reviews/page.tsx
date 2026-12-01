@@ -11,7 +11,7 @@ export default async function ReviewsAdmin({ searchParams }: { searchParams: SP 
     <>
       <AdminTitle title="Reviews" />
       <Flash sp={sp} />
-      <p className="mb-4 text-[14px] text-smoke">Real reviews only, copied word for word from your eBay or Vinted profile. Only published reviews show on the homepage. Never invent stars or testimonials.</p>
+      <p className="mb-4 text-[14px] text-muted">Real reviews only, copied word for word from your eBay or Vinted profile. Only published reviews show on the homepage. Never invent stars or testimonials.</p>
       <Card title="ADD A REVIEW">
         <form action={saveReviewAction} className="grid gap-4 sm:grid-cols-2">
           <Select label="Platform" name="platform" options={["eBay", "Vinted"]} />

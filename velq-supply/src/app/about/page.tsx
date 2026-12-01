@@ -15,7 +15,7 @@ export default function AboutPage() {
   return (
     <>
       <PageHeader eyebrow="About" title="Quality goods. Real community." intro="A UK streetwear and sneaker reseller from the Monmouthshire / Chepstow area. Online first — and building from here." />
-      <section className="bg-paper py-12 sm:py-16">
+      <section className="bg-surface py-12 sm:py-16">
         <div className="wrap grid gap-10 lg:grid-cols-2">
           <Reveal className="prose-velq text-[16px]">
             <h2 className="!mt-0">Who we are</h2>
@@ -39,12 +39,12 @@ export default function AboutPage() {
           </Reveal>
         </div>
       </section>
-      <section className="grain relative bg-ink py-12 text-paper sm:py-16">
+      <section className="grain relative bg-raised py-12 text-fg sm:py-16">
         <Reveal className="wrap flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
           <div>
             <CheckedStamp large />
             <h2 className="mt-4 text-big">See our reviews</h2>
-            <p className="mt-3 max-w-lg text-[15px] text-paper/80">Real buyers, on the platforms we&apos;ve sold on.</p>
+            <p className="mt-3 max-w-lg text-[15px] text-fg/80">Real buyers, on the platforms we&apos;ve sold on.</p>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row">
             <a href={SITE.ebayUrl} target="_blank" rel="noopener" className="btn btn-light">eBay — {SITE.ebayName} ↗</a>

@@ -3,7 +3,7 @@ import { cn } from "@/lib/cn";
 /** CSS keyframe marquee, ~20s loop, pauses on hover. Static under reduced motion. */
 export function Marquee({ items, className, tone = "dark" }: { items: string[]; className?: string; tone?: "dark" | "light" | "navy" }) {
   const text = items.map((i) => `${i} •`).join(" ");
-  const bg = tone === "dark" ? "bg-ink text-paper" : tone === "navy" ? "bg-navy text-cream" : "bg-paper text-ink border-y-2 border-ink";
+  const bg = tone === "dark" ? "bg-raised text-fg" : tone === "navy" ? "bg-navy text-fg" : "bg-surface text-fg border-y border-line";
   return (
     <div className={cn("overflow-hidden py-3", bg, className)} role="marquee" aria-label={items.join(". ")}>
       <div className="marquee-track flex w-max animate-marquee whitespace-nowrap" aria-hidden>

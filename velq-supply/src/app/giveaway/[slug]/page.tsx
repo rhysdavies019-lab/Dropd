@@ -48,14 +48,15 @@ export default async function GiveawayPage({ params }: Props) {
     <>
       {g.status === "DRAFT" && <DraftBanner kind="giveaway" />}
       <Track event="ViewContent" params={{ content_name: g.title, content_type: "giveaway" }} />
-      <section className="bg-cream">
-        <div className="wrap grid gap-8 py-8 lg:grid-cols-2 lg:gap-14 lg:py-14">
+      <section className="wrap pt-4 sm:pt-6">
+        <div className="card grain relative isolate grid gap-8 overflow-hidden [&>*]:min-w-0 p-4 sm:p-8 lg:grid-cols-2 lg:gap-12 lg:p-12">
+          <div aria-hidden className="glow-blue pointer-events-none absolute -right-40 -top-40 -z-10 h-[520px] w-[520px] opacity-70" />
           <div className="order-2 lg:order-1">
             <Gallery images={g.images} alt={g.prizeName} aspect="aspect-square" />
           </div>
           <div className="order-1 flex flex-col gap-5 lg:order-2">
-            <p className="eyebrow inline-block self-start bg-navy px-2 py-1 text-cream">Free giveaway · no purchase needed</p>
-            <h1 className="text-[clamp(2.6rem,8vw,5rem)] leading-[0.88]">{g.headline}</h1>
+            <p className="pill self-start ">Free giveaway · no purchase needed</p>
+            <h1 className="relative text-[clamp(2.1rem,6.5vw,4rem)] leading-[1.02]">{g.headline}</h1>
             <p className="font-display text-[clamp(1.3rem,4.5vw,1.8rem)] leading-tight">{g.subheadline}</p>
             <div className="flex flex-wrap items-end gap-x-8 gap-y-4">
               <p className="font-display text-[56px] leading-none">
@@ -74,8 +75,8 @@ export default async function GiveawayPage({ params }: Props) {
       <section className="wrap grid gap-12 py-12 lg:grid-cols-[1.1fr_1fr] lg:py-16">
         <Reveal>
           {published ? (
-            <div className="border-2 border-ink p-6">
-              <p className="eyebrow text-smoke">Winner</p>
+            <div className="border border-line p-6 rounded-2xl">
+              <p className="eyebrow text-muted">Winner</p>
               <p className="mt-2 font-display text-[48px] leading-none">
                 {g.winnerFirstName}
                 {g.winnerTown ? `, ${g.winnerTown}` : ""}
@@ -89,21 +90,21 @@ export default async function GiveawayPage({ params }: Props) {
               <GiveawayForm giveawayId={g.id} slug={g.slug} sizes={g.sizesOffered} ageRule={settings.giveawayAgeRule} mainDrawHref={mainDrawHref} />
             </>
           ) : (
-            <div className="border-2 border-ink p-6">
+            <div className="border border-line p-6 rounded-2xl">
               <p className="font-display text-[40px] leading-none">Entries closed</p>
               <p className="mt-3 text-[14px]">The winner is drawn live {drawDateLong(g.drawAt)} and published here the same night.</p>
             </div>
           )}
         </Reveal>
         <Reveal className="space-y-6">
-          <div className="border-2 border-ink bg-ink p-6 text-paper">
+          <div className="border border-line bg-raised p-6 text-fg rounded-2xl">
             <h2 className="text-[32px]">Share it</h2>
-            <p className="mt-3 text-[14px] text-paper/80">Step 3 is tagging 2 friends and sharing the giveaway post. The more people who see it, the more giveaways we can run.</p>
+            <p className="mt-3 text-[14px] text-fg/80">Step 3 is tagging 2 friends and sharing the giveaway post. The more people who see it, the more giveaways we can run.</p>
             <a href={g.instagramPostUrl || SITE.instagramUrl} target="_blank" rel="noopener" className="btn btn-light mt-5 w-full">
               {g.instagramPostUrl ? "Open the giveaway post ↗" : `Open ${SITE.instagramHandle} ↗`}
             </a>
           </div>
-          <div className="border-2 border-ink p-6 text-[14px] leading-relaxed">
+          <div className="border border-line p-6 text-[14px] leading-relaxed rounded-2xl">
             <h2 className="mb-3 text-[28px]">The rules, quickly</h2>
             <ul className="list-disc space-y-1.5 pl-5">
               <li>Free to enter. No payment, no card, no purchase.</li>
@@ -113,10 +114,10 @@ export default async function GiveawayPage({ params }: Props) {
               <li>Random live draw. Winner contacted after the draw and has 14 days to claim. Tracked delivery.</li>
             </ul>
             <Link href="/legal/giveaway-terms" className="mt-4 inline-block font-semibold underline">Full giveaway terms</Link>
-            <p className="mt-4 text-[12px] text-smoke">{g.disclaimer}</p>
+            <p className="mt-4 text-[12px] text-muted">{g.disclaimer}</p>
           </div>
-          <div className="border-2 border-dashed border-ink p-6">
-            <p className="eyebrow text-smoke">While you&apos;re here</p>
+          <div className="border-2 border-dashed border-line p-6 rounded-2xl">
+            <p className="eyebrow text-muted">While you&apos;re here</p>
             <p className="mt-2 font-display text-[28px] leading-none">The main draw is live</p>
             <Link href={mainDrawHref} className="btn mt-4">See the main draw</Link>
           </div>

@@ -41,14 +41,14 @@ export default async function HowItWorksPage() {
   return (
     <>
       <PageHeader eyebrow="How it works" title="Three steps. Fair every time." intro="Prize competitions with a fixed number of tickets, a skill question, a free postal route and a guaranteed live draw." />
-      <section className="bg-paper py-12 sm:py-16">
+      <section className="bg-surface py-12 sm:py-16">
         <div className="wrap">
-          <RevealGroup className="grid gap-px border-2 border-ink bg-ink sm:grid-cols-3">
+          <RevealGroup className="grid gap-px border border-line bg-raised sm:grid-cols-3 rounded-2xl">
             {steps.map((s) => (
-              <div key={s.n} className="h-full bg-paper p-6 sm:p-8">
-                <p className="font-display text-[64px] leading-none text-outline text-ink">{s.n}</p>
+              <div key={s.n} className="h-full bg-surface p-6 sm:p-8">
+                <p className="font-display text-[64px] leading-none text-outline text-fg">{s.n}</p>
                 <h2 className="mt-4 text-[30px] leading-none">{s.t}</h2>
-                <p className="mt-3 text-[14px] text-smoke">{s.d}</p>
+                <p className="mt-3 text-[14px] text-muted">{s.d}</p>
               </div>
             ))}
           </RevealGroup>
@@ -59,20 +59,20 @@ export default async function HowItWorksPage() {
           )}
         </div>
       </section>
-      <section className="border-t-2 border-ink bg-cream py-12 sm:py-16">
+      <section className="border-t border-line bg-raised py-12 sm:py-16">
         <div className="wrap">
           <Reveal>
             <h2 className="text-big">The rules, plainly</h2>
           </Reveal>
-          <dl className="mt-8 grid gap-px border-2 border-ink bg-ink md:grid-cols-2">
+          <dl className="mt-8 grid gap-px border border-line bg-raised md:grid-cols-2 rounded-2xl">
             {rules.map(([t, d]) => (
-              <Reveal key={t} className="bg-paper p-6">
+              <Reveal key={t} className="bg-surface p-6">
                 <dt className="font-display text-[24px] leading-none">{t}</dt>
                 <dd className="mt-3 text-[14px] leading-relaxed">{d}</dd>
               </Reveal>
             ))}
           </dl>
-          <p className="mt-6 text-[13px] text-smoke">
+          <p className="mt-6 text-[13px] text-muted">
             Full details: <Link href="/legal/terms" className="underline">competition terms</Link> · <Link href="/faq" className="underline">FAQ</Link>. {SITE.responsibleLine}
           </p>
         </div>

@@ -19,8 +19,8 @@ export function SourcingForm() {
 
   if (state.ok) {
     return (
-      <div role="status" className="border-2 border-ink bg-cream p-6 sm:p-8">
-        <p className="eyebrow text-smoke">Request logged</p>
+      <div role="status" className="border border-line bg-raised p-6 sm:p-8 rounded-2xl">
+        <p className="eyebrow text-muted">Request logged</p>
         <p className="mt-2 font-display text-[40px] leading-[0.95]">WE&apos;RE ON THE HUNT</p>
         <p className="mt-3 text-[15px]">If we can find it, we&apos;ll come back to you with a price. No obligation either way.</p>
         <a href={SITE.instagramUrl} target="_blank" rel="noopener" className="btn mt-5">Follow {SITE.instagramHandle} ↗</a>
@@ -45,7 +45,7 @@ export function SourcingForm() {
           <label htmlFor="r-ig" className="label">or Instagram handle</label>
           <input id="r-ig" name="instagram" defaultValue={v.instagram} placeholder="@yourhandle" autoCapitalize="none" autoCorrect="off" className="field" aria-describedby="r-contact-help" />
         </div>
-        <p id="r-contact-help" className="-mt-2 text-[13px] text-smoke sm:col-span-2">Give us at least one so we can reply. Email gets you a confirmation.</p>
+        <p id="r-contact-help" className="-mt-2 text-[13px] text-muted sm:col-span-2">Give us at least one so we can reply. Email gets you a confirmation.</p>
         <div>
           <label htmlFor="r-brand" className="label">Brand</label>
           <input id="r-brand" name="brand" defaultValue={v.brand} required className="field" aria-invalid={!!fe.brand} />
@@ -70,10 +70,10 @@ export function SourcingForm() {
           <textarea id="r-notes" name="notes" defaultValue={v.notes} rows={4} maxLength={1000} placeholder="Condition you'd accept, deadline, anything else" className="field" />
         </div>
       </div>
-      <label className="check border-t border-ink/15 pt-4">
+      <label className="check border-t border-line pt-4">
         <input type="checkbox" name="marketing" /> <span>Optional: email me Velq drops. Your request doesn&apos;t depend on this.</span>
       </label>
-      {state.error && <p role="alert" className="border-2 border-ink bg-cream p-3 text-[14px] font-semibold">{state.error}</p>}
+      {state.error && <p role="alert" className="border border-line bg-raised p-3 text-[14px] font-semibold rounded-2xl">{state.error}</p>}
       <button type="submit" disabled={pending} className="btn w-full sm:w-auto">{pending ? "Sending…" : "Find it for me"}</button>
     </form>
   );

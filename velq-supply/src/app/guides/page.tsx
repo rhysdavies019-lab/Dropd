@@ -15,11 +15,11 @@ export default function GuidesPage() {
   return (
     <>
       <PageHeader eyebrow="Guides" title="Guides" intro="How we work, written down. Only about what we actually do and sell." />
-      <section className="bg-paper py-12 sm:py-16">
+      <section className="bg-surface py-12 sm:py-16">
         <div className="wrap">
           <RevealGroup className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {GUIDES.map((g) => (
-              <Link key={g.slug} href={`/guides/${g.slug}`} className="group flex h-full min-h-[280px] flex-col justify-between border-2 border-ink p-6 transition-colors hover:bg-ink hover:text-paper">
+              <Link key={g.slug} href={`/guides/${g.slug}`} className="group flex h-full min-h-[280px] flex-col justify-between border border-line p-6 transition-colors hover:bg-raised hover:text-fg rounded-2xl">
                 <p className="eyebrow">{g.category} · {g.readMins} min read</p>
                 <div>
                   <h2 className="text-[34px] leading-[0.95]">{g.title}</h2>

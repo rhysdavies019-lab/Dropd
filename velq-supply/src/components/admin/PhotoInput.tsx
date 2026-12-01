@@ -25,7 +25,7 @@ export function PhotoInput({ id }: { id: string }) {
           setMsg(total > UPLOAD_BUDGET_BYTES ? "Too much in one go — upload fewer photos at a time (about 6)." : `${input.files?.length ?? 0} ready (${(total / 1024 / 1024).toFixed(1)}MB).`);
         }}
       />
-      {msg && <p className="mt-1 text-[12px] text-smoke">{msg}</p>}
+      {msg && <p className="mt-1 text-[12px] text-muted">{msg}</p>}
     </>
   );
 }

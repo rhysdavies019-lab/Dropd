@@ -29,12 +29,12 @@ export default async function CompetitionDraw({ params, searchParams }: { params
       </p>
 
       <Card title="STEP 1 — EXPORT THE ENTRY LIST">
-        <p className="mb-3 text-[13px] text-smoke">Download every allocated ticket before going live. The export is logged.</p>
+        <p className="mb-3 text-[13px] text-muted">Download every allocated ticket before going live. The export is logged.</p>
         <a href={`/admin/export/entries/${id}?draw=1`} className="btn min-h-[42px] px-4 text-[12px]">Export entry CSV</a>
       </Card>
 
       <Card title="STEP 2 — RANDOM NUMBER (OPTIONAL)">
-        <p className="mb-3 text-[13px] text-smoke">The official draw uses a verifiable random number generator over tickets 1–{c.soldCount}, filmed live on Instagram. This button is a backup generator (crypto RNG over allocated tickets) and every result is logged.</p>
+        <p className="mb-3 text-[13px] text-muted">The official draw uses a verifiable random number generator over tickets 1–{c.soldCount}, filmed live on Instagram. This button is a backup generator (crypto RNG over allocated tickets) and every result is logged.</p>
         <form action={randomTicketAction.bind(null, id)}><Submit variant="ghost">Generate random ticket</Submit></form>
       </Card>
 
@@ -44,10 +44,10 @@ export default async function CompetitionDraw({ params, searchParams }: { params
           <Submit>{c.winnerTicket ? "Record redraw" : "Record winner"}</Submit>
         </form>
         {winner && (
-          <div className="mt-4 border-2 border-ink bg-cream p-4 text-[14px]">
+          <div className="mt-4 border border-line bg-raised p-4 text-[14px] rounded-2xl">
             <p className="font-display text-[28px] leading-none">Ticket #{winner.number}</p>
             <p className="mt-2"><strong>{winner.user.firstName} {winner.user.lastName}</strong> · {winner.user.email} · {winner.user.phone ?? "no phone"} · {winner.user.town ?? "town not given"}</p>
-            <p className="mt-1 text-[12px] text-smoke">Source: {winner.source}. Contact within 48 hours; 14 days to claim; ID check before any prize or cash is released.</p>
+            <p className="mt-1 text-[12px] text-muted">Source: {winner.source}. Contact within 48 hours; 14 days to claim; ID check before any prize or cash is released.</p>
             <form action={winnerEmailAction.bind(null, id)} className="mt-3"><Submit variant="ghost">Send winner email</Submit></form>
           </div>
         )}
@@ -61,7 +61,7 @@ export default async function CompetitionDraw({ params, searchParams }: { params
           <Input label="Draw video URL" name="videoUrl" type="url" defaultValue={c.drawVideoUrl ?? ""} placeholder="https://www.instagram.com/..." disabled={!closed || c.winnerTicket == null} />
           <div className="sm:col-span-3">
             <Submit>{c.resultPublishedAt ? "Update published result" : "Publish result"}</Submit>
-            {(!closed || c.winnerTicket == null) && <p className="mt-2 text-[12px] text-smoke">Available after close, once a winning ticket is recorded.</p>}
+            {(!closed || c.winnerTicket == null) && <p className="mt-2 text-[12px] text-muted">Available after close, once a winning ticket is recorded.</p>}
           </div>
         </form>
       </Card>

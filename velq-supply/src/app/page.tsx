@@ -1,31 +1,46 @@
 import { prisma } from "@/lib/db";
 import { getAdmin } from "@/lib/auth";
-import { DraftBanner } from "@/components/DraftBanner";
 import { heroCompetition, liveGiveaway, publishedWinners, settingsCached, giveawayCount } from "@/lib/data";
 import { listShopProducts, liveBrands, under50 } from "@/lib/shop";
+import { recentActivity } from "@/lib/activity";
 import { Hero } from "@/components/home/Hero";
 import { GiveawayStrip } from "@/components/home/GiveawayStrip";
-import { Marquee } from "@/components/Marquee";
-import { QCut } from "@/components/QCut";
-import { CheckedInHand, EmailSection, FeaturedPieces, HowItWorks, InstagramSection, Reviews, SellAndSource, ShopByBrand, TrustStrip, Under50, WinnersStrip } from "@/components/home/Sections";
-import { marqueeItems } from "@/lib/marquee";
+import { ActivityTicker } from "@/components/home/ActivityTicker";
+import { DraftBanner } from "@/components/DraftBanner";
+import {
+  CheckedInHand,
+  EmailSection,
+  FeaturedPieces,
+  HowItWorks,
+  InstagramSection,
+  LiveCompetitions,
+  Reviews,
+  SellAndSource,
+  ShopByBrand,
+  TrustStrip,
+  Under50,
+  WinnersStrip,
+} from "@/components/home/Sections";
 import { JsonLd } from "@/components/JsonLd";
 import { SITE } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  const [hero, giveaway, settings, featured, brands, cheap, winners, reviews] = await Promise.all([
+  const [hero, giveaway, settings, featured, brands, cheap, winners, reviews, liveComps, activity] = await Promise.all([
     heroCompetition(),
     liveGiveaway(),
     settingsCached(),
     listShopProducts({ sort: "newest" }),
     liveBrands(),
     under50(),
-    publishedWinners(4),
+    publishedWinners(8),
     prisma.review.findMany({ where: { published: true }, orderBy: { createdAt: "desc" }, take: 3 }),
+    prisma.competition.findMany({ where: { status: "LIVE" }, orderBy: [{ isHero: "desc" }, { closesAt: "asc" }] }),
+    recentActivity(),
   ]);
-  // Admin-only preview of draft hero / giveaway before launch.
+
+  // Admin-only preview of a draft hero / giveaway before launch.
   let previewHero = hero;
   let previewGiveaway = giveaway;
   if ((!hero || !giveaway) && (await getAdmin().catch(() => null))) {
@@ -35,37 +50,39 @@ export default async function Home() {
   const isPreview = previewHero !== hero || previewGiveaway !== giveaway;
   const entered = previewGiveaway ? await giveawayCount(previewGiveaway.id) : 0;
   const giveawayLive = Boolean(giveaway && giveaway.status === "LIVE");
-  const items = marqueeItems(hero, giveawayLive);
+  const cards = liveComps.length ? liveComps : previewHero ? [previewHero] : [];
 
   return (
-    <>
-      {isPreview && <DraftBanner kind="homepage" />}
-      {previewHero ? (
-        <Hero c={previewHero} />
-      ) : (
-        <section className="bg-ink py-24 text-paper">
-          <div className="wrap">
-            <h1 className="text-mega">Next drop loading</h1>
-            <p className="mt-4 text-paper/70">Follow {SITE.instagramHandle} for the next draw.</p>
-          </div>
-        </section>
+    <div className="space-y-14 pb-10 sm:space-y-20">
+      <div>
+        {isPreview && <DraftBanner kind="homepage" />}
+        {previewHero ? (
+          <Hero c={previewHero} />
+        ) : (
+          <section className="wrap pt-6">
+            <div className="card p-10 text-center">
+              <h1 className="text-huge">Next drop loading</h1>
+              <p className="mt-3 text-muted">Follow {SITE.instagramHandle} for the next draw.</p>
+            </div>
+          </section>
+        )}
+        <ActivityTicker items={activity} />
+      </div>
+      <TrustStrip cap={previewHero?.ticketCap ?? 349} />
+      {cards.length > 0 && <LiveCompetitions comps={cards} teaser={settings.nextDrawTeaser} />}
+      {previewGiveaway && (
+        <GiveawayStrip g={previewGiveaway} entered={entered} ageRule={settings.giveawayAgeRule} mainDrawHref={previewHero ? `/competitions/${previewHero.slug}` : undefined} />
       )}
-      <Marquee items={items} tone="light" />
-      {previewGiveaway && <GiveawayStrip g={previewGiveaway} entered={entered} ageRule={settings.giveawayAgeRule} mainDrawHref={hero ? `/competitions/${hero.slug}` : undefined} />}
-      <TrustStrip cap={hero?.ticketCap ?? 349} />
       <HowItWorks />
-      <FeaturedPieces products={featured.slice(0, 8)} />
-      <QCut from="paper" to="ink" />
+      <FeaturedPieces products={featured.slice(0, 10)} />
       <CheckedInHand />
-      <QCut from="ink" to="paper" flip />
-      <Reviews reviews={reviews} />
       <ShopByBrand brands={brands} />
       <Under50 products={cheap} />
+      <WinnersStrip winners={winners} nextDrawAt={previewHero?.drawAt ?? null} />
       <SellAndSource />
       <InstagramSection giveawayPostUrl={giveaway?.instagramPostUrl ?? null} giveawayLive={giveawayLive} />
-      <WinnersStrip winners={winners} nextDrawAt={hero?.drawAt ?? null} />
+      <Reviews reviews={reviews} />
       <EmailSection />
-      <Marquee items={items} tone="dark" />
       {hero && (
         <JsonLd
           data={{
@@ -79,6 +96,6 @@ export default async function Home() {
           }}
         />
       )}
-    </>
+    </div>
   );
 }

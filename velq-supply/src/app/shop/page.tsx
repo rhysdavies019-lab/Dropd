@@ -36,7 +36,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
     <>
       <PageHeader eyebrow="The shop" title="Shop" intro={<span className="flex flex-wrap items-center gap-3"><CheckedStamp /> Every piece checked in hand. Tracked UK delivery on every order.</span>} />
       <section className="wrap py-8">
-        <form method="get" className="mb-8 grid grid-cols-2 gap-2 border-b-2 border-ink pb-6 sm:grid-cols-3 lg:grid-cols-6">
+        <form method="get" className="mb-8 grid grid-cols-2 gap-2 border-b border-line pb-6 sm:grid-cols-3 lg:grid-cols-6">
           <div className="col-span-2 sm:col-span-3 lg:col-span-2">
             <label htmlFor="q" className="label">Search</label>
             <input id="q" name="q" defaultValue={sp.q} placeholder="Brand, item, colour" className="field" />
@@ -72,7 +72,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
           <div className="col-span-2 flex gap-2 sm:col-span-3 lg:col-span-6">
             <button className="btn">Apply</button>
             {active && <Link href="/shop" className="btn btn-ghost">Clear</Link>}
-            <p className="ml-auto self-center text-[13px] text-smoke">{products.length} piece{products.length === 1 ? "" : "s"}</p>
+            <p className="ml-auto self-center text-[13px] text-muted">{products.length} piece{products.length === 1 ? "" : "s"}</p>
           </div>
         </form>
         <ShopGrid products={products} />

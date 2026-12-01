@@ -18,7 +18,7 @@ export default async function GiveawaysAdmin({ searchParams }: { searchParams: S
         <Table head={["Giveaway", "Status", "Entries", "Closes", ""]} empty="No giveaways yet.">
           {gs.map((g) => (
             <tr key={g.id}>
-              <td><Link className="font-semibold underline" href={`/admin/giveaways/${g.id}`}>{g.title}</Link><p className="text-[12px] text-smoke">/giveaway/{g.slug}</p></td>
+              <td><Link className="font-semibold underline" href={`/admin/giveaways/${g.id}`}>{g.title}</Link><p className="text-[12px] text-muted">/giveaway/{g.slug}</p></td>
               <td><StatusBadge status={g.status} /></td>
               <td>{g._count.entries}</td>
               <td className="whitespace-nowrap">{dateTime(g.closesAt)}</td>

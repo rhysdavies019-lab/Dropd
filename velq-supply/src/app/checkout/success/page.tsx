@@ -26,7 +26,7 @@ export default async function SuccessPage({ searchParams }: { searchParams: Prom
       body = (
         <div className="space-y-8">
           <div>
-            <p className="eyebrow text-paper/60">Free entry confirmed</p>
+            <p className="eyebrow text-fg/60">Free entry confirmed</p>
             <h1 className="mt-2 text-[clamp(2.6rem,9vw,5rem)] leading-[0.9]">You&apos;re in the draw</h1>
           </div>
           <PackReveal numbers={[n]} title={c.title} />
@@ -36,7 +36,7 @@ export default async function SuccessPage({ searchParams }: { searchParams: Prom
     }
   }
   return (
-    <section className="grain relative min-h-[70svh] bg-ink text-paper">
+    <section className="grain relative min-h-[70svh] bg-raised text-fg">
       <div className="wrap max-w-3xl py-12 sm:py-16">{body}</div>
     </section>
   );

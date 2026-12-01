@@ -55,11 +55,11 @@ export default async function CompetitionEntries({ params, searchParams }: { par
             </tr>
           ))}
         </Table>
-        {tickets.length === 500 && <p className="mt-2 text-[12px] text-smoke">Showing the first 500 — use search or the CSV export for the full list.</p>}
+        {tickets.length === 500 && <p className="mt-2 text-[12px] text-muted">Showing the first 500 — use search or the CSV export for the full list.</p>}
       </Card>
 
       <Card title="LOG A POSTAL ENTRY" id="postal">
-        <p className="mb-4 text-[13px] text-smoke">One unenclosed postcard = one ticket from the same pool, if it arrived before close, the answer is correct, and the email matches an 18+ registered account. Rejections are logged with the reason.</p>
+        <p className="mb-4 text-[13px] text-muted">One unenclosed postcard = one ticket from the same pool, if it arrived before close, the answer is correct, and the email matches an 18+ registered account. Rejections are logged with the reason.</p>
         <form action={logPostalAction.bind(null, id)} className="grid gap-4 sm:grid-cols-2">
           <Input label="Full name" name="fullName" required />
           <Input label="Email (must match an account)" name="email" type="email" required />
@@ -77,7 +77,7 @@ export default async function CompetitionEntries({ params, searchParams }: { par
           {postal.map((p) => (
             <tr key={p.id}>
               <td className="whitespace-nowrap">{dateTime(p.receivedAt)}</td>
-              <td>{p.fullName}<p className="whitespace-pre-line text-[11px] text-smoke">{p.address}</p></td>
+              <td>{p.fullName}<p className="whitespace-pre-line text-[11px] text-muted">{p.address}</p></td>
               <td className="break-all">{p.email}</td>
               <td>{p.answer} {p.correct ? "✓" : "✗"}</td>
               <td>{p.status === "ACCEPTED" ? <Badge tone="gold">Ticket #{p.tickets[0]?.number}</Badge> : <><Badge tone="red">Rejected</Badge><p className="text-[12px]">{p.rejectReason}</p></>}</td>

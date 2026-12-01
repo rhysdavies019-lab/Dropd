@@ -24,10 +24,10 @@ export default async function EnterPage({ params, searchParams }: Props) {
   const settings = await getSettings();
 
   const shell = (step: string, title: string, children: React.ReactNode) => (
-    <section className="bg-paper">
+    <section className="bg-surface">
       <div className="wrap max-w-2xl py-10 sm:py-14">
-        <Link href={`/competitions/${slug}`} className="eyebrow text-smoke">← {c.title}</Link>
-        <p className="eyebrow mt-6 text-smoke">{step}</p>
+        <Link href={`/competitions/${slug}`} className="eyebrow text-muted">← {c.title}</Link>
+        <p className="eyebrow mt-6 text-muted">{step}</p>
         <h1 className="mt-2 text-[clamp(2.4rem,8vw,4rem)] leading-[0.9]">{title}</h1>
         <div className="mt-8">{children}</div>
       </div>
@@ -39,7 +39,7 @@ export default async function EnterPage({ params, searchParams }: Props) {
     return shell("Skill question", "Not quite", (
       <div className="space-y-5">
         <p className="text-[16px] leading-relaxed">That answer wasn&apos;t right, so you haven&apos;t been entered and you haven&apos;t been charged.</p>
-        <p className="text-[15px] text-smoke">You can try again in {hours} hour{hours === 1 ? "" : "s"}. In the meantime, the free giveaway is open to everyone.</p>
+        <p className="text-[15px] text-muted">You can try again in {hours} hour{hours === 1 ? "" : "s"}. In the meantime, the free giveaway is open to everyone.</p>
         <div className="flex flex-wrap gap-2">
           <Link href={`/competitions/${slug}`} className="btn">Back to the competition</Link>
           <Link href="/giveaway/free-yeezy-slides" className="btn btn-ghost">Free giveaway</Link>
@@ -75,7 +75,7 @@ export default async function EnterPage({ params, searchParams }: Props) {
   }
   return shell("Step 1 of 3 — your details", `${c.headline}`, (
     <>
-      <p className="-mt-4 mb-6 text-[14px] text-smoke">
+      <p className="-mt-4 mb-6 text-[14px] text-muted">
         {gbp(c.ticketPricePence)} a ticket · Live draw {drawDateLong(c.drawAt)} · Prefer not to pay? <Link href="/legal/free-entry" className="underline">Enter free by post</Link>
       </p>
       <DetailsForm

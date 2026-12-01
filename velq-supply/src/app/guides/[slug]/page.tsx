@@ -30,10 +30,10 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
         <div className="mt-6"><CheckedStamp large /></div>
       </PageHeader>
       <article className="wrap grid gap-10 py-12 sm:py-16 lg:grid-cols-[220px_1fr]">
-        <aside className="text-[13px] text-smoke lg:sticky lg:top-28 lg:self-start">
-          <p className="eyebrow text-ink">Published</p>
+        <aside className="text-[13px] text-muted lg:sticky lg:top-28 lg:self-start">
+          <p className="eyebrow text-fg">Published</p>
           <p className="mt-1">{dateOnly(new Date(g.published))}</p>
-          <p className="eyebrow mt-5 text-ink">In this guide</p>
+          <p className="eyebrow mt-5 text-fg">In this guide</p>
           <ol className="mt-2 space-y-1.5">
             {g.sections.map((s, i) => (
               <li key={s.heading}><a href={`#s${i}`} className="hover:underline">{s.heading.replace(/^\d+\.\s*/, "")}</a></li>
@@ -56,7 +56,7 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
               )}
             </Reveal>
           ))}
-          <div className="not-prose mt-10 flex flex-wrap gap-2 border-t-2 border-ink pt-6">
+          <div className="not-prose mt-10 flex flex-wrap gap-2 border-t border-line pt-6">
             <Link href="/shop" className="btn !no-underline">Shop checked pieces</Link>
             <Link href="/guides" className="btn btn-ghost !no-underline">All guides</Link>
           </div>

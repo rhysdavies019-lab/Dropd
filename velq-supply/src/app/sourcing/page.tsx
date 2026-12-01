@@ -18,7 +18,7 @@ export default function SourcingPage() {
         title="Can't find what you are looking for?"
         intro="Tell us the piece, the size and your budget. If we can find it, we'll come back with a price. No obligation either way."
       />
-      <section className="bg-paper py-12 sm:py-16">
+      <section className="bg-surface py-12 sm:py-16">
         <div className="wrap grid gap-10 lg:grid-cols-[1fr_1.4fr]">
           <Reveal>
             <h2 className="text-big">How sourcing works</h2>
@@ -27,8 +27,8 @@ export default function SourcingPage() {
               <li><strong>We look.</strong> Through our own stock and the people we buy from.</li>
               <li><strong>We come back with a price.</strong> If we find it, it&apos;s checked in hand before it goes anywhere near you.</li>
             </ul>
-            <p className="mt-5 text-[14px] text-smoke">
-              Got something to sell instead? <Link href="/sell-to-velq" className="font-semibold text-ink underline">Sell to Velq</Link>.
+            <p className="mt-5 text-[14px] text-muted">
+              Got something to sell instead? <Link href="/sell-to-velq" className="font-semibold text-fg underline">Sell to Velq</Link>.
             </p>
           </Reveal>
           <Reveal delay={0.08}>

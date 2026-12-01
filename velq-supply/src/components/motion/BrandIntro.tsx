@@ -8,22 +8,22 @@ export function BrandIntro() {
   return (
     <div className="intro" aria-hidden id="velq-intro">
       <div className="flex flex-col items-stretch">
-        <div className="flex font-sans text-[clamp(72px,22vw,200px)] font-black leading-[0.82] tracking-[-0.02em]" style={{ fontStretch: "125%" }}>
+        <div className="flex font-display text-[clamp(72px,22vw,200px)] font-extrabold leading-[0.82] tracking-[-0.04em]">
           {letters.map((l, i) => (
             <span key={l} className="intro-letter relative" style={{ animationDelay: `${i * 0.07}s` }}>
               {l}
-              {l === "Q" && <span className="absolute left-[46%] top-[38%] h-[0.09em] w-[0.62em] rotate-[38deg] bg-ink" />}
+              {l === "Q" && <span className="absolute left-[46%] top-[38%] h-[0.09em] w-[0.62em] rotate-[38deg] bg-base" />}
             </span>
           ))}
         </div>
-        <div className="intro-sub mt-2 text-center font-sans text-[clamp(20px,6.5vw,60px)] font-extrabold leading-none tracking-[0.42em]" style={{ fontStretch: "125%", paddingLeft: "0.42em" }}>
+        <div className="intro-sub mt-2 text-center font-display text-[clamp(20px,6.5vw,60px)] font-bold leading-none tracking-[0.4em]" style={{ paddingLeft: "0.4em" }}>
           SUPPLY
         </div>
-        <div className="intro-line mt-3 h-[6px] w-full bg-paper" />
+        <div className="intro-line mt-3 h-[6px] w-full rounded-full bg-gold" />
       </div>
       <button
         type="button"
-        className="absolute bottom-6 right-5 text-[11px] font-bold uppercase tracking-[0.2em] text-paper/70 underline underline-offset-4"
+        className="absolute bottom-6 right-5 text-[11px] font-bold uppercase tracking-[0.2em] text-fg/70 underline underline-offset-4"
         data-skip-intro
       >
         Skip

@@ -31,17 +31,17 @@ export default async function UsersAdmin({ searchParams }: { searchParams: SP })
         <Card title={`ACCOUNT — ${u.email}`}>
           <div className="mb-3 flex flex-wrap gap-2">{u.blocked && <Badge tone="red">Blocked</Badge>}{u.badges.map((b) => <Badge key={b.id} tone="gold">{BADGES[b.type].label}</Badge>)}</div>
           <dl className="grid gap-2 text-[14px] sm:grid-cols-3">
-            <div><dt className="eyebrow text-smoke">Name</dt><dd>{[u.firstName, u.lastName].filter(Boolean).join(" ") || "—"}</dd></div>
-            <div><dt className="eyebrow text-smoke">Phone</dt><dd>{u.phone ?? "—"}</dd></div>
-            <div><dt className="eyebrow text-smoke">Date of birth</dt><dd>{u.dob ? dateOnly(u.dob) : "—"}</dd></div>
-            <div><dt className="eyebrow text-smoke">Town</dt><dd>{u.town ?? "—"}</dd></div>
-            <div><dt className="eyebrow text-smoke">Referral code</dt><dd>{u.referralCode}</dd></div>
-            <div><dt className="eyebrow text-smoke">Joined</dt><dd>{dateTime(u.createdAt)}</dd></div>
-            <div><dt className="eyebrow text-smoke">Spend limit</dt><dd>{u.spendLimitPence != null ? gbp(u.spendLimitPence) : "Default"}</dd></div>
-            <div><dt className="eyebrow text-smoke">Marketing</dt><dd>{u.marketingOptIn ? "Opted in" : "No"}</dd></div>
+            <div><dt className="eyebrow text-muted">Name</dt><dd>{[u.firstName, u.lastName].filter(Boolean).join(" ") || "—"}</dd></div>
+            <div><dt className="eyebrow text-muted">Phone</dt><dd>{u.phone ?? "—"}</dd></div>
+            <div><dt className="eyebrow text-muted">Date of birth</dt><dd>{u.dob ? dateOnly(u.dob) : "—"}</dd></div>
+            <div><dt className="eyebrow text-muted">Town</dt><dd>{u.town ?? "—"}</dd></div>
+            <div><dt className="eyebrow text-muted">Referral code</dt><dd>{u.referralCode}</dd></div>
+            <div><dt className="eyebrow text-muted">Joined</dt><dd>{dateTime(u.createdAt)}</dd></div>
+            <div><dt className="eyebrow text-muted">Spend limit</dt><dd>{u.spendLimitPence != null ? gbp(u.spendLimitPence) : "Default"}</dd></div>
+            <div><dt className="eyebrow text-muted">Marketing</dt><dd>{u.marketingOptIn ? "Opted in" : "No"}</dd></div>
           </dl>
           <h3 className="eyebrow mb-2 mt-5">Tickets</h3>
-          {byComp.size ? [...byComp].map(([title, nums]) => <p key={title} className="text-[14px]"><strong>{title}:</strong> {nums.map((n) => `#${n}`).join(", ")}</p>) : <p className="text-[14px] text-smoke">None.</p>}
+          {byComp.size ? [...byComp].map(([title, nums]) => <p key={title} className="text-[14px]"><strong>{title}:</strong> {nums.map((n) => `#${n}`).join(", ")}</p>) : <p className="text-[14px] text-muted">None.</p>}
           <h3 className="eyebrow mb-2 mt-5">Orders</h3>
           <Table head={["#", "Type", "Status", "Total", "When"]} empty="No orders.">
             {u.orders.map((o) => (

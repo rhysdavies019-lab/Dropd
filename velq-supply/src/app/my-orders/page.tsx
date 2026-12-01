@@ -29,13 +29,13 @@ export default async function MyOrders() {
           </Empty>
         )}
         {orders.map((o) => (
-          <article key={o.id} className="border-2 border-ink">
-            <header className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-ink p-4">
+          <article key={o.id} className="border border-line rounded-2xl">
+            <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line p-4">
               <h2 className="text-[26px] leading-none">Order #{o.number}</h2>
               <span className="eyebrow">{STATUS[o.status]}</span>
             </header>
             <div className="space-y-3 p-4 text-[14px]">
-              <p className="text-smoke">{dateTime(o.createdAt)}</p>
+              <p className="text-muted">{dateTime(o.createdAt)}</p>
               <ul className="divide-y divide-line">
                 {o.items.map((i) => (
                   <li key={i.id} className="flex justify-between gap-4 py-2">
@@ -54,7 +54,7 @@ export default async function MyOrders() {
             </div>
           </article>
         ))}
-        <p className="text-[13px] text-smoke">Returns: 14 days to cancel a shop order. <Link href="/legal/shop-terms" className="underline">Shop terms &amp; returns</Link></p>
+        <p className="text-[13px] text-muted">Returns: 14 days to cancel a shop order. <Link href="/legal/shop-terms" className="underline">Shop terms &amp; returns</Link></p>
       </section>
     </>
   );

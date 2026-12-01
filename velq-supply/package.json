@@ -19,6 +19,8 @@
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^5.2.6",
+    "@fontsource-variable/inter": "^5.2.6",
+    "@fontsource-variable/plus-jakarta-sans": "^5.2.6",
     "@fontsource/anton": "^5.2.6",
     "@prisma/client": "^6.19.3",
     "@supabase/ssr": "^0.7.0",

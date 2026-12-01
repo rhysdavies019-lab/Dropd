@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import "@fontsource/anton/latin-400.css";
-import "@fontsource-variable/archivo/standard.css";
+import "@fontsource-variable/plus-jakarta-sans/wght.css";
+import "@fontsource-variable/inter/wght.css";
 import "./globals.css";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
@@ -10,6 +10,7 @@ import { BrandIntro, introHeadScript } from "@/components/motion/BrandIntro";
 import { JsonLd } from "@/components/JsonLd";
 import { SITE } from "@/lib/site";
 import { HideOnAdmin } from "@/components/layout/HideOnAdmin";
+import { ScrollProgress } from "@/components/motion/ScrollProgress";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
@@ -20,7 +21,7 @@ export const metadata: Metadata = {
   icons: { icon: "/icon.svg" },
 };
 
-export const viewport: Viewport = { themeColor: "#0A0A0A", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#0B0D18", width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -43,6 +44,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
         <HideOnAdmin>
           <BrandIntro />
+          <ScrollProgress />
         </HideOnAdmin>
         <CartProvider>
           <HideOnAdmin>

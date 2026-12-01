@@ -20,7 +20,7 @@ export function ProfileForm({ d }: { d: { firstName: string; lastName: string; p
         <div>
           <label className="label" htmlFor="pf-dob">Date of birth</label>
           <input id="pf-dob" name="dob" type="date" defaultValue={d.dob} disabled={d.dobLocked} className="field disabled:opacity-60" />
-          {d.dobLocked && <p className="mt-1 text-[12px] text-smoke">Message us to correct your date of birth.</p>}
+          {d.dobLocked && <p className="mt-1 text-[12px] text-muted">Message us to correct your date of birth.</p>}
         </div>
       </div>
       <label className="check"><input type="checkbox" name="entryWallOptIn" defaultChecked={d.entryWallOptIn} /> <span>Show my first name on the live-draw entry wall</span></label>
@@ -41,7 +41,7 @@ export function SpendLimitForm({ currentPounds, pending: pendingText }: { curren
         <input id="limit" name="limit" inputMode="decimal" value={v} onChange={(e) => setV(e.target.value)} className="field max-w-[160px]" />
         <button className="btn" disabled={busy}>Update</button>
       </div>
-      <p className="text-[12px] text-smoke">Lowering applies instantly. Raising takes effect after 24 hours.</p>
+      <p className="text-[12px] text-muted">Lowering applies instantly. Raising takes effect after 24 hours.</p>
       {pendingText && <p className="text-[13px] font-semibold">{pendingText}</p>}
       <Msg s={s} />
     </form>

@@ -9,7 +9,7 @@ export function Gallery({ images, alt, aspect = "aspect-[4/5]" }: { images: stri
   if (!images.length) return null;
   return (
     <div>
-      <div className={cn("relative overflow-hidden border border-line bg-paper", aspect)}>
+      <div className={cn("relative overflow-hidden border border-line bg-surface rounded-xl", aspect)}>
         {images.map((src, idx) => (
           <Image
             key={src + idx}
@@ -23,7 +23,7 @@ export function Gallery({ images, alt, aspect = "aspect-[4/5]" }: { images: stri
           />
         ))}
         {images.length > 1 && (
-          <div className="absolute bottom-3 right-3 bg-ink px-2 py-1 text-[11px] font-bold text-paper tabular">
+          <div className="absolute bottom-3 right-3 bg-raised px-2 py-1 text-[11px] font-bold text-fg tabular">
             {i + 1} / {images.length}
           </div>
         )}
@@ -37,7 +37,7 @@ export function Gallery({ images, alt, aspect = "aspect-[4/5]" }: { images: stri
               onClick={() => setI(idx)}
               aria-label={`Show photo ${idx + 1}`}
               aria-current={idx === i}
-              className={cn("relative h-20 w-16 shrink-0 border-2 bg-paper", idx === i ? "border-ink" : "border-transparent opacity-70 hover:opacity-100")}
+              className={cn("relative h-20 w-16 shrink-0 border-2 bg-surface rounded-2xl", idx === i ? "border-line" : "border-transparent opacity-70 hover:opacity-100")}
             >
               <Image src={src} alt="" fill sizes="64px" className="object-cover" />
             </button>

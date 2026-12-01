@@ -58,17 +58,17 @@ export default async function AccountPage() {
           </div>
           <div id="spend" className="scroll-mt-28">
             <h2 className="mb-2 text-[34px]">Spend limit</h2>
-            <p className="mb-5 text-[14px] text-smoke">Currently {gbp(limit)} a month on competition entries. Credit-card entries are capped at {gbp(settings.creditCardMonthlyCapPence)} a month for everyone.</p>
+            <p className="mb-5 text-[14px] text-muted">Currently {gbp(limit)} a month on competition entries. Credit-card entries are capped at {gbp(settings.creditCardMonthlyCapPence)} a month for everyone.</p>
             <SpendLimitForm currentPounds={limit / 100} pending={pendingText} />
           </div>
         </div>
         <div className="space-y-12">
           <div>
             <h2 className="mb-2 text-[34px]">Badges</h2>
-            <p className="mb-5 text-[14px] text-smoke">Just for show. No cash value and no advantage in any draw.</p>
+            <p className="mb-5 text-[14px] text-muted">Just for show. No cash value and no advantage in any draw.</p>
             <ul className="grid grid-cols-2 gap-2">
               {(Object.keys(BADGES) as BadgeType[]).map((t) => (
-                <li key={t} className={cn("border-2 p-4", have.has(t) ? "border-ink bg-ink text-paper" : "border-dashed border-ink/30 text-smoke")}>
+                <li key={t} className={cn("border p-4 rounded-2xl", have.has(t) ? "border-gold/50 bg-gold/10 text-fg shadow-glow" : "border-dashed border-line text-muted")}>
                   <p className="font-display text-[22px] leading-none">{BADGES[t].label}</p>
                   <p className="mt-2 text-[12px]">{BADGES[t].blurb}</p>
                   {have.has(t) && <span className="mt-3 inline-block h-2.5 w-2.5 rotate-45 bg-gold" aria-label="Earned" />}
@@ -78,7 +78,7 @@ export default async function AccountPage() {
           </div>
           <div>
             <h2 className="mb-2 text-[34px]">Refer a mate</h2>
-            <p className="mb-5 text-[14px] text-smoke">
+            <p className="mb-5 text-[14px] text-muted">
               {rewardText ? `When someone signs up with your link and makes their first order, you get ${rewardText}.` : "Share your link — referral rewards switch on soon."} Rewards are never cash. Free entries still need the skill question.
             </p>
             <CopyLink url={absoluteUrl(`/?ref=${user.referralCode}`)} />

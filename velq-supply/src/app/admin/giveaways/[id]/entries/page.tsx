@@ -29,7 +29,7 @@ export default async function GiveawayEntries({ params, searchParams }: { params
         <Table head={["Name", "Email", "Instagram", "Size", "Opt-in", "Entered", ""]} empty="No entries match.">
           {entries.map((e) => (
             <tr key={e.id} className={e.disqualified ? "opacity-50" : ""}>
-              <td>{e.name}{e.disqualified && <p className="text-[11px] text-[#B00020]">{e.disqualifyNote}</p>}</td>
+              <td>{e.name}{e.disqualified && <p className="text-[11px] text-hot">{e.disqualifyNote}</p>}</td>
               <td className="break-all">{e.email}</td>
               <td><a className="underline" href={`https://www.instagram.com/${e.instagramHandle}/`} target="_blank" rel="noopener">@{e.instagramHandle}</a></td>
               <td>UK {e.size}</td>
@@ -38,7 +38,7 @@ export default async function GiveawayEntries({ params, searchParams }: { params
               <td>
                 <form action={action} className="flex gap-1">
                   <input type="hidden" name="entryId" value={e.id} />
-                  {!e.disqualified && <input name="note" placeholder="Reason" className="w-28 border border-ink px-1 text-[12px]" aria-label="Disqualify reason" />}
+                  {!e.disqualified && <input name="note" placeholder="Reason" className="w-28 border border-line px-1 text-[12px] rounded-xl" aria-label="Disqualify reason" />}
                   <button className="text-[12px] font-bold underline">{e.disqualified ? "Reinstate" : "Disqualify"}</button>
                 </form>
                 {e.disqualified && <Badge tone="red">Out</Badge>}

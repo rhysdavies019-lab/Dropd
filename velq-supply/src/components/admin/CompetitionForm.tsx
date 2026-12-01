@@ -19,7 +19,7 @@ export function CompetitionForm({ action, c, products, defaults }: { action: (fd
   return (
     <form action={action} className="space-y-6">
       {locked && (
-        <p className="border-2 border-gold bg-cream p-3 text-[13px]">
+        <p className="border-2 border-gold bg-raised p-3 text-[13px] rounded-2xl">
           <strong>Rules locked.</strong> Price, cap, max per person, dates and the skill question can&apos;t change once a competition leaves DRAFT. Copy, photos and FAQ stay editable. A closed competition can never be reopened or extended.
         </p>
       )}
@@ -42,7 +42,7 @@ export function CompetitionForm({ action, c, products, defaults }: { action: (fd
 
       <fieldset>
         <legend className="eyebrow mb-2">Spec table</legend>
-        <p className="mb-2 text-[12px] text-smoke">Cash alternative, ticket price, max tickets, max per person and dates are added automatically from the rules below. Empty rows are ignored.</p>
+        <p className="mb-2 text-[12px] text-muted">Cash alternative, ticket price, max tickets, max per person and dates are added automatically from the rules below. Empty rows are ignored.</p>
         <div className="space-y-2">
           {spec.map((r, i) => (
             <div key={i} className="grid grid-cols-[1fr_2fr] gap-2">
@@ -71,7 +71,7 @@ export function CompetitionForm({ action, c, products, defaults }: { action: (fd
           {options.map((o, i) => (
             <div key={i} className="flex items-center gap-2">
               <label className="flex items-center gap-1.5 text-[12px] font-bold uppercase">
-                <input type="radio" name="skillCorrect" value={i} defaultChecked={i === correctIdx} disabled={locked} className="h-5 w-5 accent-ink" /> Correct
+                <input type="radio" name="skillCorrect" value={i} defaultChecked={i === correctIdx} disabled={locked} className="h-5 w-5 accent-gold" /> Correct
               </label>
               <input name="skillOption" defaultValue={o} placeholder={`Option ${i + 1}`} className="field disabled:bg-line/60" disabled={locked} aria-label={`Answer option ${i + 1}`} />
             </div>

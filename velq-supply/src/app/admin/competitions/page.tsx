@@ -20,7 +20,7 @@ export default async function CompetitionsAdmin({ searchParams }: { searchParams
             <tr key={c.id}>
               <td>
                 <Link href={`/admin/competitions/${c.id}`} className="font-semibold underline">{c.title}</Link> {c.isHero && <Badge tone="gold">Hero</Badge>}
-                <p className="text-[12px] text-smoke">/{c.slug}</p>
+                <p className="text-[12px] text-muted">/{c.slug}</p>
               </td>
               <td><StatusBadge status={c.status} /></td>
               <td className="tabular">{c.soldCount}/{c.ticketCap}</td>

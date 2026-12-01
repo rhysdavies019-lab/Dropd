@@ -25,8 +25,8 @@ export function SellForm() {
 
   if (state.ok) {
     return (
-      <div role="status" className="border-2 border-ink bg-cream p-6 sm:p-8">
-        <p className="eyebrow text-smoke">Request received</p>
+      <div role="status" className="border border-line bg-raised p-6 sm:p-8 rounded-2xl">
+        <p className="eyebrow text-muted">Request received</p>
         <p className="mt-2 font-display text-[40px] leading-[0.95]">GOT IT — WE&apos;LL BE IN TOUCH</p>
         <p className="mt-3 text-[15px]">We reply within 2 working days. Check your inbox for a confirmation. We don&apos;t promise a price, or that we&apos;ll buy, until we&apos;ve looked properly.</p>
         <a href={SITE.instagramUrl} target="_blank" rel="noopener" className="btn mt-5">Follow {SITE.instagramHandle} ↗</a>
@@ -96,7 +96,7 @@ export function SellForm() {
             {[["SELL", "Sell"], ["TRADE", "Trade"], ["EITHER", "Either"]].map(([v, l]) => (
               <label key={v} className="relative cursor-pointer">
                 <input type="radio" name="preference" value={v} required defaultChecked={(state.values?.preference ?? "SELL") === v} className="peer sr-only" />
-                <span className="flex min-h-[48px] items-center justify-center border-2 border-ink/30 text-[13px] font-extrabold uppercase tracking-[0.12em] peer-checked:border-ink peer-checked:bg-ink peer-checked:text-paper peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-gold" style={{ fontStretch: "125%" }}>
+                <span className="flex min-h-[48px] items-center justify-center border border-line text-[13px] font-extrabold uppercase tracking-[0.12em] peer-checked:border-line peer-checked:bg-raised peer-checked:text-fg peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-gold rounded-2xl">
                   {l}
                 </span>
               </label>
@@ -114,7 +114,7 @@ export function SellForm() {
           type="file"
           accept="image/jpeg,image/png,image/webp,image/avif,image/heic"
           multiple
-          className="field cursor-pointer file:mr-3 file:border-0 file:bg-ink file:px-3 file:py-2 file:text-[12px] file:font-bold file:uppercase file:text-paper"
+          className="field cursor-pointer file:mr-3 file:border-0 file:bg-raised file:px-3 file:py-2 file:text-[12px] file:font-bold file:uppercase file:text-fg"
           aria-describedby="s-photos-help"
           onChange={async (e) => {
             const input = e.currentTarget;
@@ -128,21 +128,21 @@ export function SellForm() {
             setPhotoError(total > UPLOAD_BUDGET_BYTES ? "Those photos are still too big to send together. Choose fewer, or send JPGs." : null);
           }}
         />
-        <p id="s-photos-help" className="mt-1.5 text-[13px] text-smoke">
+        <p id="s-photos-help" className="mt-1.5 text-[13px] text-muted">
           Front, back, labels, tags and any flaws. {photoCount > 0 && (preparing ? "Preparing photos…" : `${photoCount} selected.`)}
         </p>
         <FieldError message={photoError ?? fe.photos} />
       </div>
 
-      <label className="check border-t border-ink/15 pt-4">
+      <label className="check border-t border-line pt-4">
         <input type="checkbox" name="marketing" /> <span>Optional: email me Velq drops. Your request doesn&apos;t depend on this.</span>
       </label>
 
-      {state.error && <p role="alert" className="border-2 border-ink bg-cream p-3 text-[14px] font-semibold">{state.error}</p>}
+      {state.error && <p role="alert" className="border border-line bg-raised p-3 text-[14px] font-semibold rounded-2xl">{state.error}</p>}
       <button type="submit" disabled={pending || preparing || Boolean(photoError)} className="btn w-full sm:w-auto">
         {pending ? "Sending…" : "Send to Velq"}
       </button>
-      <p className="text-[13px] text-smoke">We reply within 2 working days. Sending this doesn&apos;t commit you — or us — to anything.</p>
+      <p className="text-[13px] text-muted">We reply within 2 working days. Sending this doesn&apos;t commit you — or us — to anything.</p>
     </form>
   );
 }

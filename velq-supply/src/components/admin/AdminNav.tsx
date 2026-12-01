@@ -20,7 +20,7 @@ export function AdminNav({ email }: { email: string }) {
     <ul className="flex flex-col">
       {LINKS.map(([href, label]) => (
         <li key={href}>
-          <Link href={href} className="block border-b border-paper/10 px-4 py-3 text-[13px] font-bold uppercase tracking-[0.12em] hover:bg-paper hover:text-ink" style={{ fontStretch: "125%" }}>
+          <Link href={href} className="block border-b border-fg/10 px-4 py-3 text-[13px] font-bold uppercase tracking-[0.12em] hover:bg-surface hover:text-fg">
             {label}
           </Link>
         </li>
@@ -29,19 +29,19 @@ export function AdminNav({ email }: { email: string }) {
   );
   return (
     <>
-      <details className="bg-ink text-paper lg:hidden">
+      <details className="bg-raised text-fg lg:hidden">
         <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3">
           <span className="eyebrow">Admin menu</span>
           <span aria-hidden className="text-xl">≡</span>
         </summary>
         {list}
-        <p className="px-4 py-3 text-[11px] text-paper/60">{email}</p>
+        <p className="px-4 py-3 text-[11px] text-fg/60">{email}</p>
       </details>
-      <aside className="hidden w-[240px] shrink-0 bg-ink text-paper lg:block">
+      <aside className="hidden w-[240px] shrink-0 bg-raised text-fg lg:block">
         <div className="sticky top-0 pt-6">
-          <p className="eyebrow px-4 pb-3 pt-6 text-paper/50">Velq admin</p>
+          <p className="eyebrow px-4 pb-3 pt-6 text-fg/50">Velq admin</p>
           {list}
-          <p className="break-all px-4 py-4 text-[11px] text-paper/50">Signed in as {email}</p>
+          <p className="break-all px-4 py-4 text-[11px] text-fg/50">Signed in as {email}</p>
         </div>
       </aside>
     </>

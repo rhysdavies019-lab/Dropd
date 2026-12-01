@@ -20,7 +20,7 @@ export default async function WinnersPage() {
   return (
     <>
       <PageHeader eyebrow="Winners wall" title="Winners" intro="Every winner is drawn live on Instagram. First name and town only — and a link to the video so you can watch it happen." />
-      <section className="bg-cream py-12 sm:py-16">
+      <section className="bg-raised py-12 sm:py-16">
         <div className="wrap">
           {winners.length ? (
             <RevealGroup className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -29,7 +29,7 @@ export default async function WinnersPage() {
               ))}
             </RevealGroup>
           ) : (
-            <Reveal className="border-2 border-ink bg-paper p-8 sm:p-12">
+            <Reveal className="border border-line bg-surface p-8 sm:p-12 rounded-2xl">
               <p className="font-display text-[clamp(2.2rem,7vw,4.5rem)] leading-[0.92]">FIRST DRAW — {nextDraw ? drawDateLong(nextDraw).toUpperCase() : "COMING SOON"}.</p>
               <p className="mt-4 text-[18px]">The first name on this wall could be yours.</p>
               <div className="mt-6 flex flex-wrap gap-2">
@@ -39,7 +39,7 @@ export default async function WinnersPage() {
             </Reveal>
           )}
           {winners.length > 0 && nextDraw && (
-            <Reveal className="mt-8 border-2 border-ink bg-paper p-6">
+            <Reveal className="mt-8 border border-line bg-surface p-6 rounded-2xl">
               <p className="font-display text-[28px] leading-none">Next draw: {drawDateLong(nextDraw)}</p>
             </Reveal>
           )}

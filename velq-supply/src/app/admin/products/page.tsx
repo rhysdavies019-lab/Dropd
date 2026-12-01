@@ -30,7 +30,7 @@ export default async function ProductsAdmin({ searchParams }: { searchParams: SP
             <tr key={p.id}>
               <td>
                 <Link href={`/admin/products/${p.id}`} className="font-semibold underline">{p.name}</Link>
-                <p className="text-[12px] text-smoke">{p.brand}{p.collab ? ` x ${p.collab}` : ""}</p>
+                <p className="text-[12px] text-muted">{p.brand}{p.collab ? ` x ${p.collab}` : ""}</p>
               </td>
               <td className="space-x-1"><StatusBadge status={p.status} />{!p.quantityConfirmed && <Badge tone="gold">Unconfirmed</Badge>}</td>
               <td className="whitespace-nowrap">{gbp(p.pricePence)}</td>

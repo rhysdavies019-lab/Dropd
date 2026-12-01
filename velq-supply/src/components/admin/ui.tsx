@@ -10,7 +10,7 @@ export function Flash({ sp }: { sp: Record<string, string | string[] | undefined
   const error = one(sp.error);
   if (!ok && !error) return null;
   return (
-    <div role={error ? "alert" : "status"} className={cn("mb-6 border-2 p-3 text-[14px] font-semibold", error ? "border-[#B00020] bg-paper text-[#B00020]" : "border-ink bg-cream")}>
+    <div role={error ? "alert" : "status"} className={cn("mb-6 border-2 p-3 text-[14px] font-semibold rounded-2xl", error ? "border-hot bg-surface text-hot" : "border-line bg-raised")}>
       {error || ok}
     </div>
   );
@@ -20,7 +20,7 @@ export function AdminTitle({ title, children, back }: { title: ReactNode; childr
   return (
     <div className="mb-6">
       {back && (
-        <Link href={back.href} className="eyebrow mb-2 inline-block text-smoke hover:text-ink">
+        <Link href={back.href} className="eyebrow mb-2 inline-block text-muted hover:text-fg">
           ← {back.label}
         </Link>
       )}
@@ -34,8 +34,8 @@ export function AdminTitle({ title, children, back }: { title: ReactNode; childr
 
 export function Card({ title, children, className, id }: { title?: ReactNode; children: ReactNode; className?: string; id?: string }) {
   return (
-    <section id={id} className={cn("mb-6 border-2 border-ink bg-paper p-4 sm:p-6", className)}>
-      {title && <h2 className="mb-4 font-sans text-[13px] font-extrabold tracking-[0.14em]" style={{ fontStretch: "125%" }}>{title}</h2>}
+    <section id={id} className={cn("mb-6 border border-line bg-surface p-4 sm:p-6 rounded-2xl", className)}>
+      {title && <h2 className="mb-4 font-sans text-[13px] font-extrabold tracking-[0.14em]">{title}</h2>}
       {children}
     </section>
   );
@@ -43,10 +43,10 @@ export function Card({ title, children, className, id }: { title?: ReactNode; ch
 
 export function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: ReactNode }) {
   return (
-    <div className="border-2 border-ink bg-paper p-4">
-      <p className="eyebrow text-smoke">{label}</p>
+    <div className="border border-line bg-surface p-4 rounded-2xl">
+      <p className="eyebrow text-muted">{label}</p>
       <p className="mt-2 font-display text-[36px] leading-none">{value}</p>
-      {sub && <p className="mt-1 text-[12px] text-smoke">{sub}</p>}
+      {sub && <p className="mt-1 text-[12px] text-muted">{sub}</p>}
     </div>
   );
 }
@@ -56,7 +56,7 @@ export function Field({ label, name, children, hint, className }: { label: strin
     <div className={className}>
       <label className="label" htmlFor={name}>{label}</label>
       {children}
-      {hint && <p className="mt-1 text-[12px] text-smoke">{hint}</p>}
+      {hint && <p className="mt-1 text-[12px] text-muted">{hint}</p>}
     </div>
   );
 }
@@ -65,7 +65,7 @@ export function Input(props: React.InputHTMLAttributes<HTMLInputElement> & { lab
   const { label, hint, wrapClass, className, ...rest } = props;
   return (
     <Field label={label} name={rest.id ?? rest.name} hint={hint} className={wrapClass}>
-      <input id={rest.id ?? rest.name} className={cn("field disabled:cursor-not-allowed disabled:bg-line/60 disabled:text-smoke", className)} {...rest} />
+      <input id={rest.id ?? rest.name} className={cn("field disabled:cursor-not-allowed disabled:bg-line/60 disabled:text-muted", className)} {...rest} />
     </Field>
   );
 }
@@ -93,7 +93,7 @@ export function Select({ label, options, hint, wrapClass, ...rest }: React.Selec
 }
 
 export function Badge({ children, tone = "ink" }: { children: ReactNode; tone?: "ink" | "gold" | "red" | "navy" | "line" }) {
-  const t = { ink: "bg-ink text-paper", gold: "bg-gold text-ink", red: "bg-[#B00020] text-paper", navy: "bg-navy text-cream", line: "border border-ink text-ink" };
+  const t = { ink: "bg-raised text-fg", gold: "bg-gold text-base", red: "bg-[#B00020] text-fg", navy: "bg-navy text-fg", line: "border border-line text-fg rounded-xl" };
   return <span className={cn("inline-block px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.12em]", t[tone])}>{children}</span>;
 }
 
@@ -108,16 +108,16 @@ export function Table({ head, children, empty }: { head: ReactNode[]; children: 
     <div className="-mx-4 overflow-x-auto sm:mx-0">
       <table className="w-full min-w-[640px] border-collapse text-[13px]">
         <thead>
-          <tr className="border-b-2 border-ink text-left">
+          <tr className="border-b border-line text-left">
             {head.map((h, i) => (
-              <th key={i} className="whitespace-nowrap px-3 py-2 text-[10px] font-bold uppercase tracking-[0.14em] text-smoke">{h}</th>
+              <th key={i} className="whitespace-nowrap px-3 py-2 text-[10px] font-bold uppercase tracking-[0.14em] text-muted">{h}</th>
             ))}
           </tr>
         </thead>
         <tbody className="[&_td]:border-b [&_td]:border-line [&_td]:px-3 [&_td]:py-2.5 [&_td]:align-top">
           {hasRows ? children : (
             <tr>
-              <td colSpan={head.length} className="py-8 text-center text-smoke">{empty ?? "Nothing here yet."}</td>
+              <td colSpan={head.length} className="py-8 text-center text-muted">{empty ?? "Nothing here yet."}</td>
             </tr>
           )}
         </tbody>
@@ -128,7 +128,7 @@ export function Table({ head, children, empty }: { head: ReactNode[]; children: 
 
 export function Submit({ children, variant = "solid", className, name, value, formAction }: { children: ReactNode; variant?: "solid" | "ghost" | "danger"; className?: string; name?: string; value?: string; formAction?: (fd: FormData) => void | Promise<void> }) {
   return (
-    <button type="submit" name={name} value={value} formAction={formAction} className={cn("btn min-h-[42px] px-4 text-[12px]", variant === "ghost" && "btn-ghost", variant === "danger" && "border-[#B00020] bg-[#B00020]", className)}>
+    <button type="submit" name={name} value={value} formAction={formAction} className={cn("btn min-h-[42px] px-4 text-[12px]", variant === "ghost" && "btn-ghost", variant === "danger" && "border-hot bg-[#B00020]", className)}>
       {children}
     </button>
   );

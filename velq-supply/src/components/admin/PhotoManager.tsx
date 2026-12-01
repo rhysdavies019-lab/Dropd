@@ -8,20 +8,20 @@ export function PhotoManager({ kind, id, images, note }: { kind: "product" | "co
   const action = photoAction.bind(null, kind, id);
   return (
     <Card title="PHOTOS" id="photos">
-      {note && <p className="mb-3 text-[13px] text-smoke">{note}</p>}
-      {images.length === 0 && <p className="mb-4 text-[13px] text-smoke">No photos yet.</p>}
+      {note && <p className="mb-3 text-[13px] text-muted">{note}</p>}
+      {images.length === 0 && <p className="mb-4 text-[13px] text-muted">No photos yet.</p>}
       <ol className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {images.map((src, i) => (
-          <li key={src + i} className="border border-line">
-            <a href={src} target="_blank" rel="noopener" className="relative block aspect-square bg-cream">
+          <li key={src + i} className="border border-line rounded-xl">
+            <a href={src} target="_blank" rel="noopener" className="relative block aspect-square bg-raised">
               <Image src={src} alt={`Photo ${i + 1}`} fill sizes="200px" className="object-cover" unoptimized={src.startsWith("http")} />
-              {i === 0 && <span className="absolute left-1 top-1 bg-ink px-1.5 py-0.5 text-[9px] font-bold uppercase text-paper">Main</span>}
+              {i === 0 && <span className="absolute left-1 top-1 bg-raised px-1.5 py-0.5 text-[9px] font-bold uppercase text-fg">Main</span>}
             </a>
             <form action={action} className="flex">
               <input type="hidden" name="index" value={i} />
               <button name="op" value="up" disabled={i === 0} className="flex-1 border-r border-line py-1.5 text-[12px] font-bold disabled:opacity-30" aria-label={`Move photo ${i + 1} earlier`}>↑</button>
               <button name="op" value="down" disabled={i === images.length - 1} className="flex-1 border-r border-line py-1.5 text-[12px] font-bold disabled:opacity-30" aria-label={`Move photo ${i + 1} later`}>↓</button>
-              <button name="op" value="delete" className="flex-1 py-1.5 text-[12px] font-bold text-[#B00020]" aria-label={`Delete photo ${i + 1}`}>✕</button>
+              <button name="op" value="delete" className="flex-1 py-1.5 text-[12px] font-bold text-hot" aria-label={`Delete photo ${i + 1}`}>✕</button>
             </form>
           </li>
         ))}

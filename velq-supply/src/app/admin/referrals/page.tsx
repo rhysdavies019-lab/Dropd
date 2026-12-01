@@ -40,7 +40,7 @@ export default async function ReferralsAdmin({ searchParams }: { searchParams: S
               <td>
                 {r.status === "PENDING" && (
                   <form action={blockReferralAction.bind(null, r.id)} className="flex gap-1">
-                    <input name="reason" placeholder="Reason" className="w-28 border border-ink px-1 text-[12px]" aria-label="Block reason" />
+                    <input name="reason" placeholder="Reason" className="w-28 border border-line px-1 text-[12px] rounded-xl" aria-label="Block reason" />
                     <Submit variant="ghost" className="min-h-[32px] px-2">Block</Submit>
                   </form>
                 )}

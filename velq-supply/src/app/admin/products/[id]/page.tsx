@@ -29,7 +29,7 @@ export default async function EditProduct({ params, searchParams }: { params: Pr
       <Card title="DETAILS"><ProductForm action={updateProductAction.bind(null, p.id)} product={p} /></Card>
 
       <Card title="SIZES & QUANTITIES" id="sizes">
-        <p className="mb-3 text-[13px] text-smoke">Every change is logged below. Leave size price blank to use the product price.</p>
+        <p className="mb-3 text-[13px] text-muted">Every change is logged below. Leave size price blank to use the product price.</p>
         <div className="space-y-2">
           {p.variants.map((v) => (
             <form key={v.id} action={vAction} className="grid grid-cols-2 items-end gap-2 border-b border-line pb-3 sm:grid-cols-[80px_110px_120px_1fr_auto_auto]">

@@ -7,7 +7,7 @@ export function ProductForm({ action, product }: { action: (fd: FormData) => Pro
   return (
     <form action={action} className="space-y-5">
       {p && !p.quantityConfirmed && (
-        <div className="border-2 border-gold bg-cream p-3 text-[14px]">
+        <div className="border-2 border-gold bg-raised p-3 text-[14px] rounded-2xl">
           <Badge tone="gold">Unconfirmed</Badge> <strong>Quantities are UNCONFIRMED.</strong> Re-count the stock and update each size before publishing.
           <label className="check mt-3"><input type="checkbox" name="recounted" /> <span>I have re-counted this stock and the quantities below are correct.</span></label>
         </div>
@@ -32,7 +32,7 @@ export function ProductForm({ action, product }: { action: (fd: FormData) => Pro
         <Input label="Page address (slug)" name="slug" defaultValue={p?.slug ?? ""} hint="Leave blank to generate from the name" wrapClass="sm:col-span-2" />
         <Textarea label="Description" name="description" rows={5} defaultValue={p?.description ?? ""} wrapClass="sm:col-span-2" />
       </div>
-      <fieldset className="border-2 border-line p-4">
+      <fieldset className="border border-line p-4 rounded-2xl">
         <legend className="eyebrow px-1">Authenticity notes</legend>
         <div className="grid gap-4 sm:grid-cols-3">
           <Input label="Checked by" name="authChecker" defaultValue={p?.authChecker ?? ""} hint="e.g. CheckCheck, Legit App, in hand" />
