@@ -1,0 +1,38 @@
+{
+  "name": "velq-ads",
+  "version": "1.0.0",
+  "description": "Velq Supply social ads (Remotion)",
+  "repository": {},
+  "license": "UNLICENSED",
+  "engines": {
+    "node": "^20.19.0 || ^22.13.0 || >=24"
+  },
+  "private": true,
+  "dependencies": {
+    "@remotion/cli": "4.0.548",
+    "@remotion/fonts": "4.0.548",
+    "@remotion/transitions": "4.0.548",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.548"
+  },
+  "devDependencies": {
+    "@remotion/eslint-config-flat": "4.0.548",
+    "@types/react": "19.3.0",
+    "@types/web": "0.0.166",
+    "eslint": "10.15.0",
+    "prettier": "3.8.1",
+    "typescript": "5.9.3"
+  },
+  "scripts": {
+    "dev": "remotion studio",
+    "build": "remotion bundle",
+    "upgrade": "remotion upgrade",
+    "lint": "eslint src && tsc",
+    "sync": "node sync-assets.mjs",
+    "render": "node sync-assets.mjs && remotion render HowItWorks out/velq-how-it-works.mp4 && remotion render FreeSlides out/velq-free-slides.mp4 && remotion render DrawCountdown out/velq-draw-countdown.mp4 && remotion still OfferFeed out/velq-offer-feed.png && remotion still OfferStory out/velq-offer-story.png && remotion still FreeSlidesFeed out/velq-free-slides-feed.png"
+  },
+  "allowScripts": {
+    "esbuild": false
+  }
+}

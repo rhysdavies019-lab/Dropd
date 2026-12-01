@@ -121,7 +121,7 @@ export function TicketSelector({ slug, pricePence, maxPerPerson, remaining, open
             animate={{ y: 0 }}
             exit={reduce ? undefined : { y: "100%" }}
             transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-            className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-base/95 backdrop-blur-md md:hidden"
+            className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-base md:hidden"
             style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
           >
             <div className="flex items-center gap-3 px-4 py-3">

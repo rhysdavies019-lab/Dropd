@@ -42,7 +42,7 @@ export function HeaderClient({ giveawayHref }: { announcement?: string | null; g
   }, [pathname]);
 
   return (
-    <header className="sticky top-0 z-50 border-b border-line bg-base/90 backdrop-blur-md">
+    <header className="sticky top-0 z-50 border-b border-line bg-base">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:rounded-full focus:bg-gold focus:px-4 focus:py-2 focus:text-base">
         Skip to content
       </a>

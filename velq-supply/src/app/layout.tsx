@@ -7,7 +7,7 @@ import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { CartProvider } from "@/components/shop/CartProvider";
 import { Analytics } from "@/components/Analytics";
-import { BrandIntro, introHeadScript } from "@/components/motion/BrandIntro";
+import { introHeadScript } from "@/components/motion/BrandIntro";
 import { JsonLd } from "@/components/JsonLd";
 import { SITE } from "@/lib/site";
 import { HideOnAdmin } from "@/components/layout/HideOnAdmin";
@@ -42,9 +42,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             address: { "@type": "PostalAddress", streetAddress: "128 City Road", addressLocality: "London", postalCode: "EC1V 2NX", addressCountry: "GB" },
           }}
         />
-        <HideOnAdmin>
-          <BrandIntro />
-        </HideOnAdmin>
         <CartProvider>
           <HideOnAdmin>
             <Header />
