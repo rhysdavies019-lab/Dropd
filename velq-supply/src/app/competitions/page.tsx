@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { prisma } from "@/lib/db";
 import { PageHeader } from "@/components/ui";
-import { CompTradingCard, CardBack } from "@/components/fx/TradingCard";
+import { CompetitionCard } from "@/components/comp/CompetitionCard";
 import { Reveal } from "@/components/motion/Reveal";
 import { SITE } from "@/lib/site";
 import { settingsCached } from "@/lib/data";
@@ -22,23 +22,26 @@ export default async function CompetitionsPage() {
     <>
       <PageHeader eyebrow="Prize competitions" title="Competitions" intro="Fixed number of tickets. One skill question. Free postal entry. Drawn live on Instagram on the date shown — however many sell." />
       <section className="wrap py-12 sm:py-16">
-        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {live.map((c, i) => (
             <Reveal key={c.id} delay={i * 0.06}>
-              <CompTradingCard c={c} no={i + 1} priority={i === 0} />
+              <CompetitionCard c={c} priority={i === 0} />
             </Reveal>
           ))}
           <Reveal delay={live.length * 0.06}>
-            <CardBack title={settings.nextDrawTeaser} sub={`Follow ${SITE.instagramHandle} to see it first`} href={SITE.instagramUrl} />
+            <a href={SITE.instagramUrl} target="_blank" rel="noopener" className="card flex h-full min-h-[280px] flex-col items-center justify-center gap-3 border-dashed p-6 text-center">
+              <span className="text-[13px] font-bold uppercase tracking-[0.12em] text-gold">Coming next</span>
+              <span className="text-[20px] font-bold">{settings.nextDrawTeaser}</span>
+            </a>
           </Reveal>
         </div>
       </section>
       {past.length > 0 && (
         <section className="wrap pb-16">
           <h2 className="mb-6 text-big">Past draws</h2>
-          <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {past.map((c, i) => (
-              <CompTradingCard key={c.id} c={c} no={live.length + i + 1} />
+              <CompetitionCard key={c.id} c={c} />
             ))}
           </div>
         </section>

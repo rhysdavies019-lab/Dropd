@@ -11,7 +11,6 @@ import { BrandIntro, introHeadScript } from "@/components/motion/BrandIntro";
 import { JsonLd } from "@/components/JsonLd";
 import { SITE } from "@/lib/site";
 import { HideOnAdmin } from "@/components/layout/HideOnAdmin";
-import { ScrollProgress } from "@/components/motion/ScrollProgress";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
@@ -45,7 +44,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
         <HideOnAdmin>
           <BrandIntro />
-          <ScrollProgress />
         </HideOnAdmin>
         <CartProvider>
           <HideOnAdmin>

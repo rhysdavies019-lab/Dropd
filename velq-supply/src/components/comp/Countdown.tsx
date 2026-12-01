@@ -11,7 +11,7 @@ function parts(ms: number) {
  * Ticks every second. The close time is ALWAYS also printed as text by the parent (never countdown only).
  * Renders a stable placeholder on the server to avoid hydration mismatch.
  */
-export function Countdown({ to, className, label = "Closes in", endedLabel = "Closed" }: { to: string; className?: string; tone?: "light" | "dark"; label?: string; endedLabel?: string }) {
+export function Countdown({ to, className, label = "Closes in", endedLabel = "Closed", variant = "boxes" }: { to: string; className?: string; tone?: "light" | "dark"; label?: string; endedLabel?: string; variant?: "boxes" | "inline" }) {
   const target = new Date(to).getTime();
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
@@ -21,6 +21,13 @@ export function Countdown({ to, className, label = "Closes in", endedLabel = "Cl
   }, []);
   const p = parts(now == null ? 0 : target - now);
   const ended = now != null && target <= now;
+  if (variant === "inline") {
+    return (
+      <span className={cn("tabular text-muted", className)} role="timer" suppressHydrationWarning>
+        {ended ? endedLabel : now == null ? label : `${label} ${p.d}d ${String(p.h).padStart(2, "0")}h ${String(p.m).padStart(2, "0")}m ${String(p.s).padStart(2, "0")}s`}
+      </span>
+    );
+  }
   const cells: [string, number][] = [["Days", p.d], ["Hrs", p.h], ["Min", p.m], ["Sec", p.s]];
   const urgent = now != null && target - now < 24 * 3600_000 && !ended;
   return (
@@ -31,8 +38,8 @@ export function Countdown({ to, className, label = "Closes in", endedLabel = "Cl
       </span>
       <div className="flex gap-1.5" role="timer" aria-live="off">
         {cells.map(([lbl, v]) => (
-          <div key={lbl} className="flex min-w-[58px] flex-col items-center rounded-2xl border border-line bg-raised px-2 py-2">
-            <span className="tabular font-display text-[24px] font-extrabold leading-none sm:text-[28px]" suppressHydrationWarning>
+          <div key={lbl} className="flex min-w-[56px] flex-col items-center rounded-lg border border-line bg-raised px-2 py-2">
+            <span className="tabular font-display text-[20px] font-bold leading-none sm:text-[22px]" suppressHydrationWarning>
               {now == null ? "--" : String(v).padStart(2, "0")}
             </span>
             <span className="mt-1 text-[10px] font-semibold text-muted">{lbl}</span>

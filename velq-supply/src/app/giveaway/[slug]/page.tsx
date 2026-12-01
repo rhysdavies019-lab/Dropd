@@ -49,8 +49,7 @@ export default async function GiveawayPage({ params }: Props) {
       {g.status === "DRAFT" && <DraftBanner kind="giveaway" />}
       <Track event="ViewContent" params={{ content_name: g.title, content_type: "giveaway" }} />
       <section className="wrap pt-4 sm:pt-6">
-        <div className="card grain relative isolate grid gap-8 overflow-hidden [&>*]:min-w-0 p-4 sm:p-8 lg:grid-cols-2 lg:gap-12 lg:p-12">
-          <div aria-hidden className="glow-blue pointer-events-none absolute -right-40 -top-40 -z-10 h-[520px] w-[520px] opacity-70" />
+        <div className="card relative grid gap-8 overflow-hidden [&>*]:min-w-0 p-4 sm:p-8 lg:grid-cols-2 lg:gap-12 lg:p-12">
           <div className="order-2 lg:order-1">
             <Gallery images={g.images} alt={g.prizeName} aspect="aspect-square" />
           </div>

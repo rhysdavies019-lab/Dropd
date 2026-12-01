@@ -5,10 +5,10 @@ export default {
   theme: {
     extend: {
       colors: {
-        base: "#0B0D18", // page background
-        surface: "#131627", // cards / sections
-        raised: "#1A1E33", // raised panels, inputs
-        line: "#262A44", // borders
+        base: "#0C0E1A", // page background
+        surface: "#171A2B", // cards / sections
+        raised: "#1F2337", // raised panels, inputs
+        line: "#252A42", // borders
         fg: "#F3F5FA", // main text
         muted: "#9AA0B8",
         dim: "#5B6080",
@@ -17,9 +17,9 @@ export default {
         live: "#2EE59D", // live / in stock
         navy: "#2546B8", // Velq navy, brightened for dark UI
         // legacy names kept so nothing breaks
-        ink: "#0B0D18",
-        paper: "#131627",
-        cream: "#1A1E33",
+        ink: "#0C0E1A",
+        paper: "#171A2B",
+        cream: "#1F2337",
         smoke: "#9AA0B8",
       },
       fontFamily: {

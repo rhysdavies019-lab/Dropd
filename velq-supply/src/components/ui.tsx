@@ -7,8 +7,8 @@ export function SectionHeading({ eyebrow, title, action, className }: { eyebrow?
   return (
     <Reveal className={cn("mb-6 flex flex-wrap items-end justify-between gap-4", className)}>
       <div>
-        {eyebrow && <p className="eyebrow mb-2 text-gold">{eyebrow}</p>}
-        <h2 className="text-big">{title}</h2>
+        {eyebrow && <p className="mb-2 text-[13px] font-bold uppercase tracking-[0.12em] text-gold">{eyebrow}</p>}
+        <h2 className="section-title">{title}</h2>
       </div>
       {action && (
         <Link href={action.href} className="rounded-full border border-line bg-raised px-4 py-2 font-display text-[13px] font-bold hover:border-gold/60">
@@ -19,20 +19,14 @@ export function SectionHeading({ eyebrow, title, action, className }: { eyebrow?
   );
 }
 
-/** Standard inner-page header: rounded hero card with a soft glow. */
+/** Standard inner-page header — plain and clean. */
 export function PageHeader({ eyebrow, title, intro, children }: { eyebrow?: string; title: ReactNode; intro?: ReactNode; children?: ReactNode }) {
   return (
-    <section className="wrap pt-4 sm:pt-6">
-      <div className="card grain relative overflow-hidden px-5 py-10 sm:px-10 sm:py-14">
-        <div aria-hidden className="glow-gold absolute -right-32 -top-40 h-[420px] w-[420px] opacity-60" />
-        <div aria-hidden className="glow-blue absolute -bottom-48 -left-32 h-[420px] w-[420px] opacity-70" />
-        <div className="relative">
-          {eyebrow && <p className="pill mb-4">{eyebrow}</p>}
-          <h1 className="max-w-4xl text-huge">{title}</h1>
-          {intro && <div className="mt-4 max-w-2xl text-[16px] leading-relaxed text-muted">{intro}</div>}
-          {children}
-        </div>
-      </div>
+    <section className="wrap pb-2 pt-10 sm:pt-14">
+      {eyebrow && <p className="mb-3 text-[13px] font-bold uppercase tracking-[0.12em] text-gold">{eyebrow}</p>}
+      <h1 className="max-w-4xl text-[clamp(2rem,5.5vw,3.4rem)] font-extrabold leading-[1.05] tracking-[-0.035em]">{title}</h1>
+      {intro && <div className="mt-4 max-w-2xl text-[16px] leading-relaxed text-muted">{intro}</div>}
+      {children}
     </section>
   );
 }
