@@ -240,6 +240,15 @@ export class DirtMap {
     this.dirty = true; this.wetActive = 3;
   }
 
+  // wipe a round patch completely clean (Team Gaz clean gifts)
+  wipe(x, z, radius) {
+    const g = this.g;
+    g.save(); g.globalCompositeOperation = 'destination-out';
+    g.beginPath(); g.arc(this.px(x), this.py(z), radius * this.ppm, 0, Math.PI * 2); g.fill();
+    g.restore();
+    this.dirty = true;
+  }
+
   // how dirty is it right around a point (0..1), from the grid
   dirtAt(x, z, r = 0.6) {
     let sum = 0, n = 0;

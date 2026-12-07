@@ -4,7 +4,8 @@
 //  - greets new viewers and followers in batches, never one by one
 //  - moans when mess lands and when chat spams likes
 //  - quiet for a minute: starts something himself
-//  - the countdown: dances, counts the last three, loses it when someone ruins the floor
+//  - now and then reminds people they can like the LIVE (likes only: never gifts)
+//  (the end of the round, countdown and resets are run by game/hype.js, which holds this brain off the cam)
 //  - never asks for gifts and never explains them
 import { LINES, pick, nameList, isBegging } from './lines.js';
 
@@ -18,6 +19,9 @@ const DEFAULTS = {
   likesGrumbleEvery: 45,       // at most one moan about likes per this many seconds
   likesGrumbleAt: 40,          // likes in the last 10 s before he moans
   greetJoins: true,
+  likeReminders: true,         // a friendly 'like the LIVE' line now and then
+  likeReminderMinutes: [6, 10],
+  likeReminderQuietLikes: 60,  // skipped if this many likes came in over the last 2 minutes anyway
 };
 
 const FUNNY = /(\blo+l\b|\blmf?ao+\b|\bha(ha)+\b|\bhe(he)+\b|😂|🤣|💀|😭|\bdead\b|\bcrying\b)/i;
@@ -33,7 +37,9 @@ export class Streamer {
     this.arrivals = [];          // names that joined
     this.follows = [];           // names that followed
     this.likeTimes = [];
+    this.recentLikes = [];       // [time, count] over the last 2 minutes
     this.t = 0;
+    this.nextLikeReminder = this.likeGap() * 0.6;
     this.nextRead = this.gap();
     this.nextGreet = this.c.greetEverySeconds;
     this.lastActivity = 0;       // last time anything happened (chat, gift, follow, Gaz talking)
@@ -41,6 +47,7 @@ export class Streamer {
     this.countdown = null;       // 'on' while the countdown runs
     this.busyUntil = 0;
   }
+  likeGap() { const [a, b] = this.c.likeReminderMinutes; return (a + Math.random() * (b - a)) * 60; }
   gap() { const [a, b] = this.c.readGapSeconds; return a + Math.random() * (b - a); }
   say(text, opts = {}) {
     if (!text || isBegging(text)) return;
@@ -64,6 +71,7 @@ export class Streamer {
   follow(ev) { this.follows.push(ev.nickname || ev.user); this.lastActivity = this.t; }
   likes(n) {
     const now = this.t;
+    this.recentLikes.push([now, n]);
     for (let i = 0; i < Math.min(n, 50); i++) this.likeTimes.push(now);
     this.likeTimes = this.likeTimes.filter((x) => now - x < 10);
     if (this.likeTimes.length >= this.c.likesGrumbleAt && now - this.lastLikesMoan > this.c.likesGrumbleEvery && !this.blocked) {
@@ -83,45 +91,11 @@ export class Streamer {
       const text = pick(list, { name });
       if (isBegging(text)) return;
       this.log(`Gaz: "${text}"`);
-      this.ch.room.caption(text, Math.max(1.6, text.split(/\s+/).length * 0.33 + 0.6));
       this.mouth(text);
     }, 500);
   }
   // beak only (when another animation already owns the body)
-  mouth(text) {
-    const end = performance.now() + Math.max(1400, text.split(/\s+/).length * 330);
-    clearInterval(this.mouthT);
-    this.mouthT = setInterval(() => { const on = performance.now() < end; this.ch.setTalk(on ? Math.random() * 0.9 : 0); if (!on) clearInterval(this.mouthT); }, 80);
-  }
-
-  // ---------------------------------------------------------------- the countdown (main.js drives it)
-  countdownStart() {
-    this.countdown = 'on';
-    this.ch.say(pick(LINES.countdown_start), { gesture: 'celebrate' }).then(() => { if (this.countdown === 'on') this.ch.run('dance', { ms: 60000 }); });
-  }
-  countdownTick(n) {
-    if (this.countdown !== 'on') return;
-    const list = LINES.countdown_tick[n];
-    if (!list) return;
-    const text = pick(list);
-    this.ch.room.caption(text, 1.2);
-    this.mouth(text);
-  }
-  countdownBroken(ev, n) {
-    this.countdown = null;
-    const name = ev?.nickname || 'someone';
-    const late = n <= 3;
-    const text = pick(late ? LINES.countdown_broken.late : LINES.countdown_broken.early, { name, n });
-    this.ch.cancel();
-    this.say(text, { gesture: late ? 'rage' : 'shock', ms: late ? 3600 : 2600 })
-      ?.then((ok) => { if (ok && late) this.ch.run('slump'); });
-    this.busyUntil = this.t + (late ? 6 : 3.5);
-  }
-  countdownDone() {
-    this.countdown = null;
-    this.ch.cancel();
-    this.say(pick(LINES.countdown_done), { gesture: 'celebrate', ms: 3200 });
-  }
+  mouth(text) { this.ch.speakOnly(text); }
 
   // ---------------------------------------------------------------- the loop
   update(dt) {
@@ -147,7 +121,14 @@ export class Streamer {
       this.nextRead = this.t + this.gap();
       if (m) { this.read(m); return; }
     }
-    // 3. quiet for a minute: start something
+    // 3. now and then: a nudge to like the LIVE (never gifts), unless the likes are flowing anyway
+    if (this.c.likeReminders && this.t >= this.nextLikeReminder) {
+      this.nextLikeReminder = this.t + this.likeGap();
+      this.recentLikes = this.recentLikes.filter(([at]) => this.t - at < 120);
+      const recent = this.recentLikes.reduce((s, [, n]) => s + n, 0);
+      if (recent < this.c.likeReminderQuietLikes) { this.say(pick(LINES.like_reminder), { gesture: Math.random() < 0.5 ? 'point' : 'talk' }); return; }
+    }
+    // 4. quiet for a minute: start something
     if (this.t - this.lastActivity >= this.c.quietSeconds) {
       this.say(pick(LINES.quiet), { gesture: Math.random() < 0.3 ? 'point' : 'talk' });
     }

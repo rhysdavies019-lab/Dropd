@@ -44,6 +44,7 @@ export class GazCamRoom {
         <div class="gc-shelf"><div class="gc-plant"></div><div class="gc-bulb"></div></div>
         <div class="gc-poster"><b>WANTED</b><span class="gc-wanted-name">NOBODY YET</span><em>FOR CRIMES AGAINST THE POOL</em></div>
         <div class="gc-live">LIVE</div>
+        <div class="gc-hero"><b>★ HERO ★</b><span></span></div>
         <div class="gc-monitor"><div class="gc-screen">
           <div class="gc-screen-head"><span class="gc-livepill">● LIVE</span><span>CHAT</span></div>
           <ul class="gc-chat"></ul>
@@ -52,6 +53,7 @@ export class GazCamRoom {
         <div class="gc-desk"><div class="gc-mat"><svg viewBox="0 0 100 100"><path d="M58 4 L22 56 L46 56 L36 96 L78 40 L52 40 Z" fill="#ffd21a" stroke="#0c0c10" stroke-width="4" stroke-linejoin="round"/></svg></div><div class="gc-mug">${MUG_SVG}</div></div>
         <div class="gc-mic">${MIC_SVG}</div>
         <canvas class="gc-particles"></canvas>
+        <div class="gc-dim"></div>
         <div class="gc-caption"><span></span></div>
         <div class="gc-frame">
           <i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i>
@@ -93,7 +95,33 @@ export class GazCamRoom {
     el.textContent = n;
     el.style.fontSize = `${Math.max(0.5, Math.min(1, 9 / Math.max(6, n.length)))}em`;
   }
+  // the HERO plaque on the wall: whoever last saved the pool from a reset (stays for the session)
+  setHero(name) {
+    const el = this.el('.gc-hero');
+    el.classList.toggle('on', !!name);
+    const n = String(name || '').toUpperCase().slice(0, 18);
+    el.lastElementChild.textContent = n;
+    el.lastElementChild.style.fontSize = `${Math.max(0.55, Math.min(1, 10 / Math.max(6, n.length)))}em`;
+    if (name) { el.classList.remove('new'); void el.offsetWidth; el.classList.add('new'); }
+  }
   setMood(m) { const r = this.el('.gc-room'); r.classList.remove('mood-calm', 'mood-stressed', 'mood-chaos'); r.classList.add(`mood-${m}`); }
+
+  // room effects (work the same for every way of drawing Gaz, they move the whole character layer):
+  //   shake, slam (fist on the desk), tilt (headset knocked sideways), forward (sits forward, keen),
+  //   fall (off the chair, stays down) / climb (back up), dark (lights out), hype (lights pulse to the music)
+  fx(name, on = true, ms) {
+    const r = this.el('.gc-room'), cls = `gc-${name}`;
+    clearTimeout(this.fxT?.[name]);
+    if (name === 'climb') r.classList.remove('gc-fall');
+    if (name === 'fall') r.classList.remove('gc-climb');
+    r.classList.remove(cls);
+    if (!on) return;
+    void r.offsetWidth;
+    r.classList.add(cls);
+    const auto = { shake: 650, slam: 550, climb: 2700 }[name];
+    if (ms || auto) (this.fxT ||= {})[name] = setTimeout(() => r.classList.remove(cls), ms || auto);
+  }
+  clearFx() { const r = this.el('.gc-room'); for (const c of [...r.classList]) if (/^gc-(shake|slam|tilt|forward|fall|climb|dark|hype|boogie|spin|disco)$/.test(c)) r.classList.remove(c); }
 
   // subtitles for what Gaz says (typed out as he says it)
   caption(text, seconds) {

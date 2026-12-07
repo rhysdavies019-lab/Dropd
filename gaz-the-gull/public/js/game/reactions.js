@@ -138,7 +138,7 @@ export class Reactions {
     const dur = this.agent.react(r.fpKinds, r.focus, r.hold);
     this.current = { rank: r.rank, until: this.t + dur };
     this.restUntil = this.t + dur + 1.2;          // a moment of scrubbing before the next small reaction
-    this.runRig(r.seq.rig, r.rank >= 3);
+    if (!r.noRig) this.runRig(r.seq.rig, r.rank >= 3);   // noRig: the end-of-round hype runs the Gaz cam itself
     this.log(`Gaz reacts: ${r.seq.id} (${r.team} ${r.tier})`);
     this.onPlay?.(r);
   }

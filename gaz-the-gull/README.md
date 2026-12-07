@@ -4,7 +4,9 @@ A first-person 3D TikTok LIVE game. You see through the eyes of **Gaz the Gull**
 who mops out drained swimming pools at sunset, while his desk cam reacts in the corner.
 Viewers mess the pool up (Team Chaos) or help him (Team Gaz) with gifts.
 
-Built in phases. **Phase 1: maps and mopping. Phase 2: gifts, effects, reactions, teams. Phase 3 (this build): the live TikTok connection.**
+Built in phases. **Phase 1: maps and mopping. Phase 2: gifts, effects, reactions, teams. Phase 3: the live TikTok connection. This build adds the end-of-round drama, the exact gift rules with the Galaxy save window, real TikTok gift icons, big-gift dance parties, song clips and Gaz's voice.**
+
+**First live? Jump to [Going live for the first time](#going-live-for-the-first-time).**
 
 ## Run it
 
@@ -51,7 +53,7 @@ Click once inside the game window to turn sound on. TikTok LIVE Studio and OBS a
   - stops to stare at big messes;
   - glances at random things in the room.
 - **Session counters:** rounds won, m² mopped and items binned.
-- **A full clean takes about 8–10 minutes** with no gifts.
+- **A full clean takes about 25–30 minutes** with no gifts.
 - **Graphics:** toon shading and ink outlines, long sunset shadows, soft bloom, a warm colour grade with a vignette, light shafts with drifting dust, a slowly turning sky and a shimmering sea.
 
 ## What Phase 2 adds
@@ -146,13 +148,64 @@ He splits the floor into sections: shallow end, slope, deep end, then a strip al
 
 All of it is tunable in the `cleaning` block of `game.config.json` (each setting is explained in `_notes`). To check the pattern, tick **show the lane plan on the floor** in the panel (best seen with Overview), or open `/game?lanes=1`. Turn it off before you go live.
 
-## The countdown
+## The end of the round
 
-When the floor is clean (`rounds.winAtPct`), a big countdown starts from 10. From 3 it slows right down and goes red. It has to reach 0 for the round to count. Gaz stops mopping and dances through it.
+The last few percent are the most dramatic part of the stream (`public/js/game/hype.js`, settings in `hype`):
 
-Any new mess while it's running breaks it: a follow (each one drops about 100 units of mud), a chaos gift, rubbish dropped in. Gaz loses it, and the closer it got, the angrier he gets ("WE WERE ON TWO!"). Then he goes back to cleaning, and the countdown starts again when the floor is clean again.
+| Dirt left | What happens |
+|---|---|
+| **10%** | Gaz perks up and sits forward: "We might actually do this…". A small "NEARLY THERE" chip shows the %. |
+| **5%** | He starts chair dancing, building music starts and gets tighter as it goes down. |
+| **2%** | Full celebration: hype music, the room lights pulse, "DON'T. TOUCH. ANYTHING.". The cleaner speeds up a little and goes straight for the last patches. |
+| **0%** | The countdown from 10 (slows at 3, drumroll). It must reach 0 for the round to count. |
 
-Settings: `rounds.countdown` (from, tick length, how many slow ticks, `enabled`) and `follows.messUnits` in `gifts.config.json` (0 = follows drop no mud). In the panel, **Start the countdown** tests it without cleaning the whole pool.
+**Ruining it.** Any mess from then on gets a record scratch and a reaction that scales with how close it was and how big the mess was:
+- a small add around 5%: he freezes, slowly turns: "…Dave. Really.";
+- a big add near 2%: full meltdown, screaming, feathers, desk slam, headset knocked sideways;
+- under 1% or on the countdown: the **legendary** meltdown, once a round (falls off his chair, silence, climbs back, stares, explodes).
+
+He names the offender, who goes on the WANTED poster. Repeat offenders escalate ("DAVE. AGAIN?!"). Lines and sequences come from shuffle bags, so they don't repeat.
+
+**Winning.** Confetti, victory music, Gaz celebrates and thanks the Team Gaz helpers by name, then a round summary card (time, dirt scrubbed, mess from chat, countdowns ruined, resets, saves, Team Gaz MVPs, most wanted) and the next map.
+
+## Gift rules
+
+Set in `config/gifts.config.json`. Gift names must match TikTok's exact names.
+
+| Event | What it does |
+|---|---|
+| Follow | +100 dirt |
+| Cowboy Hat | +5,000 dirt (Team Chaos) |
+| Boxing Gloves | +25,000 dirt (Team Chaos) |
+| Corgi | −50,000 dirt (Team Gaz) |
+| Galaxy | Full reset, with a save window (Team Chaos) |
+| `SAVE_GIFT` | Saves the pool during a reset window (Team Gaz). **Rename this to the real gift's name.** |
+
+The amounts change the DIRT LEFT number and paint (or clean) a matching area of floor. Gifts not in the file still work (by coin value) and are logged in the panel feed and in `data/unknown-gifts.json`, so you can see their exact names.
+
+**The Galaxy save window.** The screen dims, an alarm goes off, "{NAME} IS RESETTING THE POOL!", Gaz panics, and a 10-second "SAVE THE POOL!" countdown runs with the hero music. While it's open, the gift line on screen shows just "Send [save gift] to save the pool", with the gift's icon. Gaz never says it.
+- A save gift in time: cancelled, "SAVED BY {HERO}!", Gaz celebrates the hero by name, and the hero gets the HERO plaque on the wall for the session.
+- No save: the pool goes back to 100% dirty in the dark, ultimate meltdown, a big red "RESET BY {NAME}" banner and the counter rolls back up. A reset during the countdown gets its own even bigger sequence.
+- Another Galaxy during the window adds 5 seconds; one save cancels them all.
+
+## Big gifts: dance parties
+
+Big Team Gaz gifts (and huge Team Chaos ones) set off a dance party on the Gaz cam: confetti, disco lights, Gaz boogies and spins and shouts the sender out. Team Chaos gets a furious "stress dance" instead. Which tiers do it and the cooldown are in `hype.partyTiers` / `hype.partyCooldown`. Tiers come from the coin values in `gifts.config.json`.
+
+## Music and song clips
+
+All the music is made live in code, so it works with no files. You can swap in your own songs for any moment in `audio` (`game.config.json`): put the file in `assets/audio/`, set `file`, and set `start` / `end` to the exact seconds of the bit you want (the drop, the chorus). Only that part plays, faded in and out.
+
+| Clip | When |
+|---|---|
+| `hype` | 2% left and the countdown (loops) |
+| `win` | the win party |
+| `party` / `chaosParty` | big-gift dance parties |
+| `bigClean` | a clean gift that takes off a lot |
+| `saved` | someone saved the pool |
+| `heroTrack` | the Galaxy save window (`heroTrackStart` / `heroTrackEnd`, loops if the window is extended) |
+
+The panel has a button for each clip to check the timing. Audio files are never committed. **Only use music you have the rights to play on stream:** TikTok can mute or end a LIVE over copyrighted music.
 
 ## The Gaz cam: Gaz the streamer
 
@@ -173,10 +226,16 @@ The Gaz cam is a streamer's facecam, 40% of the screen width, in a webcam frame.
   - Like spam gets a moan ("Stop tapping the screen, you're smudging my pool").
   - The countdown breaking gets the full meltdown.
 - **Fills the quiet.** If nothing happens for 60 seconds, he starts something himself: moaning about the pool, asking chat a question, or a running bit.
-- **Never begs.** He never asks for gifts, likes or follows and never explains what gifts do. Any line that does is blocked (`isBegging` in `lines.js`; it will screen the Claude-written lines in Phase 4 too).
+- **Like reminders.** Every 6 to 10 minutes (skipped if likes are already pouring in) he jokes about liking the LIVE. Likes only (`character.streamer.likeReminders`).
+- **Never begs for gifts.** He never asks for gifts or coins and never explains what gifts do. Any line that does is blocked (`isBegging` in `lines.js`).
 - **Still plays.** While he reads chat, the first-person mopping slows down. Gift reactions take priority over chat.
 
-His lines are in `public/js/character/lines.js` (Phase 4 adds Claude-written lines and a real voice). Settings are in `character.streamer`.
+His lines are in `public/js/character/lines.js` (and `hype.js` for the end of the round). Settings are in `character.streamer`.
+
+**His voice** (`public/js/character/voice.js`, `server/tts.js`, settings in `voice`):
+- With `ELEVENLABS_API_KEY` and `ELEVENLABS_VOICE_ID` in `.env`, every line is spoken in that voice and his beak follows the audio. Lines are cached in `data/tts-cache/`, so repeats are free and instant. Pick or design a voice on elevenlabs.io (a gravelly, cheeky British bloke suits him), copy its voice ID into `.env`.
+- Without a key he uses the browser's own voice, pitched up. It works in a Chrome window but TikTok LIVE Studio only hears it through desktop audio. Set `voice.browserFallback` to false for subtitles only.
+- If a new line takes longer than `voice.maxWaitMs` to make, he just shows the subtitle so he never lags behind the action.
 
 **How he's drawn**: `character.mode` in `game.config.json`:
 
@@ -202,7 +261,7 @@ Every mode uses the same states: `idle, talk, read_chat, laugh, point, shock, ra
    - The game always draws at 1080x1920 and scales to the window. A window smaller than 1080x1920 (on a 1080p screen it's about 608x1080) is captured at that smaller size and scaled up, which is slightly softer.
    - For full sharpness: a monitor turned to portrait, a 1440p or 4K screen, or Windows display scaling at 100%.
 6. **Audio:**
-   - In LIVE Studio's audio settings, turn on desktop / system audio so the game's sounds (and Gaz's voice from Phase 4) go out.
+   - In LIVE Studio's audio settings, turn on desktop / system audio so the game's sounds and Gaz's voice go out.
    - Turn off notification sounds and close music players, or they'll be on stream too.
    - If your version has an audio option on the window source itself, use that instead, so only the game is heard.
    - Keep your mic on its own channel.
@@ -216,7 +275,7 @@ Every mode uses the same states: `idle, talk, read_chat, laugh, point, shock, ra
 ## Test panel
 
 - **Mess:** paint any mess type, or drop any rubbish ("near Gaz" puts it in front of him).
-- **Round:** start the countdown, win now (skip the countdown), new round (next map), restart session, clear floor, dirty everything, and a game speed slider for testing.
+- **Round:** jump to each end-of-round stage (10%, 5%, 2%, under 1%), small / big mess (as the Viewer name or as Dave), Galaxy reset, save gift, Galaxy saved at 3 s, Galaxy with no save, Galaxy during the countdown, a button per song clip, start the countdown, win now (skip the countdown), new round (next map), restart session, clear floor, dirty everything, and a game speed slider for testing.
 - **Gaz (first person):** mopping / stop and idle / reading chat (slow), look around, a skill slider (sloppy ↔ pro), and an overview camera.
 - **Gaz cam:** every Gaz cam state and mood.
 - **Viewer:** the name test events come from (or a random name each click).
@@ -254,6 +313,22 @@ Gifts are in `config/gifts.config.json`, which also reloads on save:
 
 The TikTok connection is in `config/tiktok.config.json`: `mode` (test / live), `autoConnect`, the reconnect timings, which event types reach the game in live mode, and whether likes show in the panel feed.
 
+## Gift icons
+
+The real TikTok gift pictures show on the gift pop-up cards, in the gift list and on the save line. When the server connects to your LIVE it reads the room's gift list and downloads the icons for your gifts; any other gift's icon is downloaded the first time someone sends it. They're kept in `data/gift-icons/` (not committed). To use your own picture for a gift, put it in `assets/gift-icons/` named exactly like the gift (`Corgi.png`).
+
+## Going live for the first time
+
+1. **Install and set up.** `npm install`, copy `.env.example` to `.env`, and fill in `TIKTOK_USERNAME` (no @). For the voice add `ELEVENLABS_API_KEY` and `ELEVENLABS_VOICE_ID` and set `VOICE_ENABLED=true`.
+2. **Gift names.** In `config/gifts.config.json`, rename `SAVE_GIFT` to the exact name of your save gift. Check the others are spelled as TikTok spells them.
+3. **Music (optional).** Drop your files in `assets/audio/` and set the clips in `game.config.json` → `audio` (and `heroTrack`). Use the panel's clip buttons to check the timing.
+4. **Start it.** `npm start`. The terminal says whether the voice is ElevenLabs or the browser voice.
+5. **Rehearse with the panel** (http://localhost:3737/panel): stage buttons, small/big mess as Dave, Galaxy then save at 3 s, Galaxy with no save, a Corgi, a big gift for the dance party, and the win. Check you can hear Gaz.
+6. **Open the game window** with `scripts/open-game-window.bat` / `.command` and add it to TikTok LIVE Studio (see [Streaming it](#streaming-it-with-tiktok-live-studio)). Turn on desktop audio.
+7. **Go live in TEST mode first.** The panel's TikTok dot goes green; send yourself a gift, follow and comment from another account and check they appear in the feed with the right names (unknown gifts are flagged in yellow). Icons download now.
+8. **Switch the panel to LIVE.** Events now reach the game. Untick "show the lane plan" and keep the speed slider at 1x.
+9. **During the stream** keep the panel open on another screen: it shows every event, unknown gift names and connection drops (it reconnects on its own).
+
 ## Keys
 
-Copy `.env.example` to `.env`. Phase 3 needs only your TikTok username (`TIKTOK_USERNAME`); `TIKTOK_SIGN_API_KEY` is optional. Claude and voice keys are used from Phase 4. `.env` is never committed.
+Copy `.env.example` to `.env`. You need your TikTok username (`TIKTOK_USERNAME`); `TIKTOK_SIGN_API_KEY` is optional. For Gaz's voice add `ELEVENLABS_API_KEY` and `ELEVENLABS_VOICE_ID` (`VOICE_ENABLED=true`). `.env` is never committed.

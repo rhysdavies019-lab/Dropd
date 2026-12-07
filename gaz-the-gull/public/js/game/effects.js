@@ -182,7 +182,7 @@ export class Effects {
   }
   applyMods(m) {
     const a = this.agent, pl = this.player;
-    a.speedMul = Math.min(2.2, m.speed ?? 1) * (m.wet ?? 1);     // stacked boosts are capped so he doesn't go silly
+    a.speedMul = Math.min(2.2, m.speed ?? 1) * (m.wet ?? 1) * (a.focusMul || 1);   // focusMul: the last-2% hurry (hype.js)     // stacked boosts are capped so he doesn't go silly
     a.mopMul = Math.min(3, m.mop ?? 1);
     a.sizeMul = m.size ?? 1;
     pl.glow = m.glow || 0;

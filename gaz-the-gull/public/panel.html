@@ -114,6 +114,35 @@
       <button data-cmd='{"cmd":"round","action":"clear"}'>Clear all floor dirt</button>
       <button class="chaos" data-cmd='{"cmd":"round","action":"dirty"}'>Dirty everything</button>
     </div>
+    <div class="lbl">end of round: jump to a stage</div>
+    <div class="row">
+      <button data-cmd='{"cmd":"hype","action":"stage","stage":1}'>Stage 1 (10%)</button>
+      <button data-cmd='{"cmd":"hype","action":"stage","stage":2}'>Stage 2 (5%)</button>
+      <button data-cmd='{"cmd":"hype","action":"stage","stage":3}'>Stage 3 (2%)</button>
+      <button data-cmd='{"cmd":"hype","action":"stage","stage":4}'>Under 1%</button>
+    </div>
+    <div class="lbl">ruin it (from the Viewer name below)</div>
+    <div class="row">
+      <button class="chaos" data-cmd='{"cmd":"mess","kind":"mud","scale":0.5,"sender":"@"}'>small mess</button>
+      <button class="chaos" data-cmd='{"cmd":"mess","kind":"slime","scale":1.6,"tier":"big","sender":"@"}'>big mess</button>
+      <button class="chaos" data-cmd='{"cmd":"mess","kind":"mud","scale":0.5,"sender":"Dave"}'>small mess as Dave</button>
+      <button class="chaos" data-cmd='{"cmd":"mess","kind":"slime","scale":1.6,"tier":"big","sender":"Dave"}'>big mess as Dave</button>
+    </div>
+    <div class="lbl">Galaxy reset + save window</div>
+    <div class="row">
+      <button class="chaos" data-cmd='{"cmd":"hype","action":"galaxy","sender":"@"}'>Galaxy reset</button>
+      <button class="gaz" data-cmd='{"cmd":"hype","action":"save","sender":"@"}'>Save gift</button>
+      <button class="gaz" data-cmd='{"cmd":"hype","action":"galaxy-save3","sender":"@"}'>Galaxy → saved at 3s</button>
+      <button class="chaos" data-cmd='{"cmd":"hype","action":"galaxy-nosave","sender":"@"}'>Galaxy, no save</button>
+      <button class="chaos" data-cmd='{"cmd":"hype","action":"galaxy-countdown","sender":"@"}'>Galaxy during the countdown</button>
+    </div>
+    <div class="lbl">music clips (audio.clips in game.config.json)</div>
+    <div class="row">
+      <button data-cmd='{"cmd":"hype","action":"clip","clip":"hype"}'>hype clip</button>
+      <button data-cmd='{"cmd":"hype","action":"clip","clip":"win"}'>win clip</button>
+      <button data-cmd='{"cmd":"hype","action":"clip","clip":"bigClean"}'>big clean clip</button>
+      <button data-cmd='{"cmd":"hype","action":"clip","clip":"saved"}'>saved clip</button>
+    </div>
     <div class="lbl">game speed (testing only)</div>
     <div class="row"><input type="range" id="speed" min="1" max="8" step="1" value="1"> <span id="speed-v">1x</span></div>
   </section>
@@ -231,7 +260,7 @@ const sender = () => {
 };
 $('rand-name').onclick = () => { $('sender').value = NAMES[Math.floor(Math.random() * NAMES.length)]; };
 const sendEvent = (event) => link.send({ type: 'cmd', cmd: 'event', event: { ...sender(), ...event } });
-let lastGift = 'Rose', giftNames = [];
+let lastGift = 'Rose', giftNames = [], giftIcons = {};
 async function loadGifts() {
   const G = await (await fetch('/api/gifts')).json();
   giftNames = Object.keys(G.gifts || {});
@@ -240,7 +269,8 @@ async function loadGifts() {
   for (const [name, d] of Object.entries(G.gifts || {})) {
     const b = document.createElement('button');
     b.className = d.team === 'gaz' ? 'gaz' : 'chaos';
-    b.innerHTML = `${name} <small style="opacity:.6">${d.coins}c · ${d.tier || tierOf(d.coins)}</small>`;
+    const ic = giftIcons[name];
+    b.innerHTML = `${ic ? `<img src="${ic}" alt="" style="width:20px;height:20px;vertical-align:-5px;margin-right:3px">` : ''}${name} <small style="opacity:.6">${d.coins}c · ${d.tier || tierOf(d.coins)}</small>`;
     b.title = `${d.team} → ${d.effect}`;
     b.onclick = () => { lastGift = name; $('combo-gift').textContent = `last gift: ${name}`; sendEvent({ type: 'gift', gift: name, count: 1 }); };
     $('gifts').append(b);
@@ -297,6 +327,7 @@ const link = connect('panel', (msg) => {
   }
   if (msg.type === 'log') addLog(msg.text);
   if (msg.type === 'gifts') loadGifts();
+  if (msg.type === 'giftIcons') { giftIcons = msg.icons || {}; loadGifts(); }
   if (msg.type === 'tiktok') ttStatus(msg);
   if (msg.type === 'tt-event' || msg.type === 'tt-note') ttFeed(msg);
   if (msg.type === 'tt-streak-end') { const el = streaks.get(msg.streakId)?.el; if (el?.firstChild) el.firstChild.textContent = el.firstChild.textContent.replace('(streak…)', '(streak done)'); }
@@ -381,6 +412,7 @@ document.addEventListener('click', (e) => {
   if (!b) return;
   const cmd = { type: 'cmd', ...JSON.parse(b.dataset.cmd) };
   if (cmd.cmd === 'mess' && $('near').checked) cmd.where = 'near';
+  if (cmd.sender === '@') cmd.sender = $('sender').value.trim() || 'mudlord_99';
   link.send(cmd);
 });
 $('lanes-toggle').onchange = (e) => link.send({ type: 'cmd', cmd: 'lanes', on: e.target.checked });

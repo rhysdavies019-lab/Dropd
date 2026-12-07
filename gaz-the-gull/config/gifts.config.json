@@ -1,8 +1,8 @@
 {
   "_help": "What each TikTok gift does. team = chaos (makes mess) or gaz (helps him clean). effect = one of the effects listed in _effects. tier (small/medium/big/huge) is worked out from the coin value unless you set it on a gift. coins here is only used when TikTok doesn't send a value. Unlisted gifts use 'unmapped'. The server reloads this file when you save it.",
   "_effects": {
-    "chaos": ["footprints", "crumbs_cans", "seagulls", "slime_bucket", "soggy_mop", "sewage", "mud_cannon", "slip", "flicker", "storm", "green_refill", "giant_duck"],
-    "gaz": ["speed_boost", "super_mop", "auto_bin", "ride_on", "power_wash"]
+    "chaos": ["footprints", "crumbs_cans", "seagulls", "slime_bucket", "soggy_mop", "sewage", "mud_cannon", "slip", "flicker", "storm", "green_refill", "giant_duck", "dirt", "reset"],
+    "gaz": ["speed_boost", "super_mop", "auto_bin", "ride_on", "power_wash", "clean", "save"]
   },
 
   "tiers": { "small": 1, "medium": 10, "big": 100, "huge": 1000 },
@@ -24,16 +24,21 @@
     "Hand Hearts":     { "team": "gaz",   "effect": "super_mop",    "coins": 100, "tier": "medium" },
     "Confetti":        { "team": "gaz",   "effect": "auto_bin",     "coins": 100, "tier": "medium" },
     "Perfume":         { "team": "chaos", "effect": "soggy_mop",    "coins": 20 },
-    "Corgi":           { "team": "chaos", "effect": "mud_cannon",   "coins": 299 },
+    "Cowboy Hat":      { "team": "chaos", "effect": "dirt",         "units": 5000,  "coins": 99 },
+    "Boxing Gloves":   { "team": "chaos", "effect": "dirt",         "units": 25000, "coins": 299 },
+    "Corgi":           { "team": "gaz",   "effect": "clean",        "units": 50000, "coins": 299 },
     "Money Gun":       { "team": "gaz",   "effect": "ride_on",      "coins": 500 },
     "Swan":            { "team": "chaos", "effect": "sewage",       "coins": 699 },
     "Train":           { "team": "chaos", "effect": "slip",         "coins": 899 },
-    "Galaxy":          { "team": "chaos", "effect": "storm",        "coins": 1000 },
+    "Galaxy":          { "team": "chaos", "effect": "reset",        "coins": 1000 },
+    "SAVE_GIFT":       { "team": "gaz",   "effect": "save",         "coins": 1, "label": "the save gift" },
     "Whale diving":    { "team": "chaos", "effect": "green_refill", "coins": 2150 },
     "Lion":            { "team": "chaos", "effect": "giant_duck",   "coins": 29999 },
     "Universe":        { "team": "gaz",   "effect": "power_wash",   "coins": 44999 },
     "Interstellar":    { "team": "gaz",   "effect": "power_wash",   "coins": 10000 }
   },
+
+  "_fixed": "Gifts with an exact result. effect 'dirt' adds units of mess (the DIRT LEFT number) and 'clean' removes units (both times the gift count, so x5 = 5 times as much). 'reset' starts the save window and, if nobody saves it, puts the pool back to 100% dirty. 'save' rescues the pool during a reset window. Replace SAVE_GIFT with the save gift's exact TikTok name once you know it (label = how it's written on screen). Gift names must match TikTok exactly: unknown names are logged in the panel.",
 
   "unmapped": {
     "_help": "Gifts not listed above: this team, and an effect picked at random for the gift's tier.",
@@ -57,7 +62,9 @@
     "storm":        { "seconds": 14 },
     "green_refill": { "seconds": 10 },
     "flicker":      { "seconds": 6 },
-    "giant_duck":   { "seconds": 9 }
+    "giant_duck":   { "seconds": 9 },
+    "reset":        { "_help": "The reset save window: saveSeconds on the clock, extendSeconds added by every extra reset gift during the window, dim = how dark the screen goes (0..1).", "saveSeconds": 10, "extendSeconds": 5, "dim": 0.55 },
+    "save":         { "_help": "A save gift outside a reset window does this effect instead (or 'none').", "outsideWindow": "speed_boost" }
   },
 
   "likes": {
@@ -111,6 +118,8 @@
     "show": false,
     "mode": "rotate",
     "intervalSeconds": 7,
-    "items": []
+    "items": [],
+    "saveLine": "Send {gift} to save the pool",
+    "_saveLine": "During a reset save window this one line shows on screen (even with show false). Gaz never says it. Empty = off."
   }
 }

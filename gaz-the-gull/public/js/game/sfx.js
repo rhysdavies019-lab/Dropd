@@ -63,5 +63,7 @@ export class Sfx {
   zap(t) { this.tone(t, 300, 1800, 0.25, 'sawtooth', 0.07); this.tone(t + 0.1, 900, 2600, 0.2, 'sine', 0.08); }
   engine(t) { this.tone(t, 55, 60, 0.6, 'sawtooth', 0.08); this.tone(t, 110, 115, 0.6, 'square', 0.03); }
   spray(t) { this.noise(t, 0.4, 3500, 0.2, 0.5); }
+  // reset alarm: a two-tone siren blast
+  alarm(t) { for (let i = 0; i < 2; i++) { this.tone(t + i * 0.4, 880, 880, 0.36, 'square', 0.07); this.tone(t + i * 0.4 + 0.2, 660, 660, 0.18, 'square', 0.07); } }
   lose(t) { [392, 370, 349, 262].forEach((f, i) => this.tone(t + i * 0.3, f, f * 0.97, 0.4, 'sawtooth', 0.08)); }
 }

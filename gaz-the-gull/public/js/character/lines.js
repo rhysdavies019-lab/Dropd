@@ -79,6 +79,20 @@ export const LINES = {
     "The tapping. The constant tapping.",
   ],
 
+  // ---------------------------------------------------------------- like reminders (likes only, never gifts)
+  like_reminder: [
+    "If you're enjoying watching me suffer, give the LIVE a like. I'll pretend I'm annoyed.",
+    "Quick one: tap the screen if you want this pool finished tonight. Moral support counts.",
+    "Likes keep me going. That and spite. Mostly spite. Bit of likes.",
+    "Go on, give it a like. Every tap is one less bit of slime in my dreams.",
+    "Chat, if you're new: like the LIVE and stick around. It only gets worse in here.",
+    "Hearts on the screen if you're Team Gaz. Team Chaos, I'm watching you.",
+    "Like the LIVE so the algorithm knows I exist. Nobody else does.",
+    "Hearts on the screen, please. My nan's watching and I want her to think I'm popular.",
+    "If this pool makes you feel better about your own house, that's a like. That's the deal.",
+    "Give us a like. Not for me. For the scrubber. It's been through a lot.",
+  ],
+
   // ---------------------------------------------------------------- quiet chat (he starts something)
   quiet: [
     "Quiet in here. Too quiet. Who's planning something?",

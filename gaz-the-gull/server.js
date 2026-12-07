@@ -10,6 +10,8 @@ import { fileURLToPath } from 'url';
 import { WebSocketServer } from 'ws';
 import { TikTokLink } from './server/tiktok.js';
 import { SessionLog } from './server/session-log.js';
+import { GiftIcons } from './server/gift-icons.js';
+import { Tts } from './server/tts.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const CONFIG_PATH = path.join(here, 'config', 'game.config.json');
@@ -41,6 +43,8 @@ app.use(express.static(path.join(here, 'public'), { extensions: ['html'] }));
 app.get('/', (req, res) => res.redirect('/panel'));
 app.get('/api/config', (req, res) => res.json(config));
 app.get('/api/gifts', (req, res) => res.json(gifts));
+app.use('/gift-icons', express.static(path.join(here, 'data', 'gift-icons'), { maxAge: '7d' }));
+app.get('/api/gift-icons', (req, res) => res.json(giftIcons.map()));
 // the Gaz cam's pose images (assets/character/poses/), so the game knows which states have a picture
 app.get('/api/poses', (req, res) => {
   let files = [];
@@ -48,6 +52,21 @@ app.get('/api/poses', (req, res) => {
   res.json({ files });
 });
 
+// the real TikTok gift pictures (server/gift-icons.js): downloaded once, then shown on the game's gift cards
+let iconsTimer = null;
+const giftIcons = new GiftIcons({
+  dataDir: path.join(here, 'data', 'gift-icons'), assetsDir: path.join(here, 'assets', 'gift-icons'),
+  log: (t) => console.log(`[icons] ${t}`),
+  onChange: () => { clearTimeout(iconsTimer); iconsTimer = setTimeout(() => broadcast({ type: 'giftIcons', icons: giftIcons.map() }), 300); },
+});
+// Gaz's voice (server/tts.js): the game asks for each line, gets an mp3 back (or 204: use the browser voice)
+const tts = new Tts({ dir: path.join(here, 'data', 'tts-cache'), getCfg: () => config.voice || {}, log: (t) => console.log(`[voice] ${t}`) });
+app.get('/api/voice', (req, res) => res.json(tts.status()));
+app.post('/api/tts', async (req, res) => {
+  const out = await tts.speak(req.body?.text);
+  if (!out) return res.status(204).end();
+  res.type('audio/mpeg').sendFile(out.file);
+});
 const server = http.createServer(app);
 const wss = new WebSocketServer({ server, path: '/ws' });
 
@@ -80,6 +99,7 @@ wss.on('connection', (ws) => {
       ws.role = msg.role === 'panel' ? 'panel' : 'game';
       ws.send(JSON.stringify({ type: 'config', config }));
       ws.send(JSON.stringify({ type: 'gifts', gifts }));
+      ws.send(JSON.stringify({ type: 'giftIcons', icons: giftIcons.map() }));
       if (ws.role === 'panel' && lastStatus) ws.send(JSON.stringify(lastStatus));
       if (ws.role === 'panel') { ws.send(JSON.stringify(tiktokStatus())); for (const f of feed) ws.send(JSON.stringify(f)); }
       if (ws.role === 'game') for (const p of pending.splice(0)) if (Date.now() - p.t < PENDING_AGE) ws.send(JSON.stringify(p.msg));
@@ -145,6 +165,7 @@ tiktok.on('status', (st) => {
   console.log(`[tiktok] ${st.state}${st.detail ? `: ${st.detail}` : ''}`);
   broadcast(tiktokStatus(), 'panel');
 });
+tiktok.on('giftList', (list) => giftIcons.noteList(list, Object.keys(gifts.gifts || {})));
 tiktok.on('note', (text) => { console.log(`[tiktok] ${text}`); toFeed({ type: 'tt-note', text, at: Date.now() }); });
 
 // match a TikTok gift name to gifts.config.json: exact, then ignoring case/spaces/punctuation, then by gift id
@@ -169,10 +190,14 @@ tiktok.on('event', (ev) => {
   const mode = ttMode();
   let mapped = '', unknown = false;
   if (ev.type === 'gift') {
+    giftIcons.note(ev.gift, ev.iconUrl);          // icons are saved under TikTok's own gift name
+    const icons = giftIcons.map();
+    ev.giftIcon = icons[ev.gift] || null;
     const key = matchGift(ev.gift, ev.giftId);
     if (key) {
       const d = gifts.gifts[key];
       ev.tiktokName = ev.gift; ev.gift = key;
+      ev.giftIcon = icons[key] || ev.giftIcon;
       mapped = `${d.team} · ${d.effect}`;
     } else {
       // not in gifts.config.json: the game uses the 'unmapped' team and picks an effect by the coin value's tier
@@ -199,7 +224,7 @@ tiktok.on('event', (ev) => {
 const STREAK_BATCH = 1.2;
 const streakBuf = new Map();     // streakId → { ev, count, timer, last }
 function gameEvent(ev) {
-  const { userId, source, at, tiktokName, giftId, streak, streakEnded, streakId, totalLikes, ...gameEv } = ev;
+  const { userId, source, at, tiktokName, giftId, streak, streakEnded, streakId, totalLikes, iconUrl, ...gameEv } = ev;
   return gameEv;
 }
 function sendToGame(ev) {
@@ -266,5 +291,6 @@ server.listen(PORT, () => {
   console.log(`  Game (browser source):  http://localhost:${PORT}/game`);
   console.log(`  Test panel:             http://localhost:${PORT}/panel`);
   console.log(`  Character viewer:       http://localhost:${PORT}/viewer`);
+  console.log(`  Voice:                  ${tts.enabled ? 'ElevenLabs' : 'browser voice (add ELEVENLABS_API_KEY + ELEVENLABS_VOICE_ID to .env for the real one)'}`);
   console.log(`  TikTok:                 ${tiktok.username ? `@${tiktok.username}` : 'no username set (TIKTOK_USERNAME in .env)'} · ${ttMode()} mode${tiktok.simulate ? ' · SIMULATED' : ''}\n`);
 });

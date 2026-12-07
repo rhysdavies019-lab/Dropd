@@ -4,6 +4,7 @@
 // connection drops. It never sends anything to TikTok: no chat messages, no likes, nothing.
 // It opens its own connection, so it runs alongside TikFinity without touching it.
 import { EventEmitter } from 'events';
+import { giftImageUrl } from './gift-icons.js';
 
 // connection states, shown as the TikTok dot in the test panel (never on stream)
 //   off          not connecting (no username, or you pressed Disconnect)
@@ -98,6 +99,7 @@ export class TikTokLink extends EventEmitter {
       this.roomId = state?.roomId || conn.roomId || null;
       this.connectedAt = Date.now();
       this.setStatus('connected', `@${this.username}${this.roomId ? ` · room ${this.roomId}` : ''}`);
+      try { const list = conn.availableGifts; if (list) this.emit('giftList', Array.isArray(list) ? list : list.gifts || []); } catch { /* no gift list */ }
     } catch (e) {
       if (conn !== this.conn) return;
       conn.removeAllListeners(); this.conn = null;
@@ -189,7 +191,7 @@ export class TikTokLink extends EventEmitter {
       if (this.dupe('gift', d)) return;
       count = repeat;
     }
-    this.out('gift', d, { gift: name, giftId: String(d.giftId ?? ''), coins: coinsEach, count, streak: streakable ? repeat : count, streakEnded: !streakable || ended, streakId: streakable ? key : null });
+    this.out('gift', d, { gift: name, iconUrl: giftImageUrl(d, info, ext), giftId: String(d.giftId ?? ''), coins: coinsEach, count, streak: streakable ? repeat : count, streakEnded: !streakable || ended, streakId: streakable ? key : null });
   }
 
   tidyStreaks() {

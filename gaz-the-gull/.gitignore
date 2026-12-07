@@ -5,3 +5,7 @@ data/*.json
 data/*.jsonl
 data/sessions/
 data/*.csv
+data/gift-icons/
+assets/audio/*
+!assets/audio/README.md
+data/tts-cache/

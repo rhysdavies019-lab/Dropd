@@ -35,6 +35,7 @@ export class EventQueue {
       count: Math.max(1, Number(raw.count ?? raw.repeatCount ?? 1)),
       text: raw.text || raw.comment || '',
       likes: Number(raw.likes ?? raw.likeCount ?? 0),
+      units: raw.units ?? null,
       team: raw.team || null, effect: raw.effect || null, tier: raw.tier || null, forced: !!raw.effect,
       t: performance.now(),
     };
@@ -64,7 +65,11 @@ export class EventQueue {
     ev.tier = bump(ev.baseTier, level);
     ev.effect ||= def?.effect || pick(unm.effects?.[ev.baseTier] || unm.effects?.small || ['footprints']);
     // a combo that just levelled up goes big: swap to a bigger effect from the same team
-    if (ev.comboUp && !ev.forced) {
+    // fixed-amount gifts (dirt / clean / reset / save) do exactly what the config says, combo or not
+    if (FIXED.includes(ev.effect)) {
+      const units = Number(ev.units ?? def?.units ?? 0);
+      ev.units = units * (ev.unitsTotal ? 1 : ev.count);
+    } else if (ev.comboUp && !ev.forced) {
       const pool = ev.team === 'gaz' ? GAZ_BY_TIER[ev.tier] : (unm.effects?.[ev.tier] || CHAOS_BY_TIER[ev.tier]);
       if (pool?.length) ev.effect = pick(pool);
     }
@@ -109,3 +114,6 @@ for (const [tier, list] of Object.entries(GAZ_BY_TIER)) for (const e of list) EF
 export const EFFECT_TEAM = {};
 for (const list of Object.values(CHAOS_BY_TIER)) for (const e of list) EFFECT_TEAM[e] = 'chaos';
 for (const list of Object.values(GAZ_BY_TIER)) for (const e of list) EFFECT_TEAM[e] = 'gaz';
+// gifts with an exact, configured result
+export const FIXED = ['dirt', 'clean', 'reset', 'save'];
+Object.assign(EFFECT_TEAM, { dirt: 'chaos', reset: 'chaos', clean: 'gaz', save: 'gaz' });

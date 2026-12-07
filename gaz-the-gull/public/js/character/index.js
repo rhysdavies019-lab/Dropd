@@ -54,40 +54,61 @@ export class Character {
     if (my === this.run_) this.state = null;
     return ok;
   }
-  cancel() { this.run_++; this.r.cancel(); }
+  cancel() { this.run_++; this.r.cancel(); }   // (the voice carries on: cancel() is also used to switch animation mid-line)
   setMood(m) { this.mood = m; this.r.setMood(m); this.room.setMood(m); }
   recoverStep() { return this.r.recoverStep?.() || false; }
 
   // Gaz says something: subtitle typed out, beak moving in time, a gesture state while he talks.
-  // (Phase 4 swaps the made-up mouth envelope for the real TTS volume: call setTalk(amp) from the audio.)
-  say(text, { gesture = 'talk', ms, interrupt = true } = {}) {
-    if (!text) return Promise.resolve(false);
-    if (this.speaking && !interrupt) return Promise.resolve(false);
-    const words = text.split(/\s+/).length;
-    const dur = ms ?? Math.max(1600, Math.min(7000, words * 330 + 600));
-    this.room.caption(text, dur / 1000);
+  // With a voice (this.voice, see voice.js) the line is spoken and the beak follows the real audio.
+  async say(text, { gesture = 'talk', ms, interrupt = true } = {}) {
+    if (!text) return false;
+    if (this.speaking && !interrupt) return false;
     this.stopTalk();
-    // a syllable-ish mouth envelope: open on vowels, shut on gaps and punctuation
-    const chars = [...text];
-    const step = dur / Math.max(1, chars.length);
-    let i = 0;
     const token = (this.speaking = { text });
+    const clip = await this.voice?.prepare(text).catch(() => null);
+    if (this.speaking !== token) return false;                 // something else spoke while the audio was fetched
+    const words = text.split(/\s+/).length;
+    const dur = clip ? Math.max(ms || 0, clip.duration * 1000 + 250) : (ms ?? Math.max(1600, Math.min(7000, words * 330 + 600)));
+    this.room.caption(text, dur / 1000);
+    if (clip) clip.play(clip.kind === 'audio' ? (a) => { if (this.speaking === token) this.r.setTalk(a); } : null).then(() => { if (this.speaking === token) this.stopTalk(false); });
+    if (!clip || clip.kind !== 'audio') this.envelope(text, dur, token);
+    this.onSay?.(text);
+    const ok = await this.run(gesture, { ms: dur });
+    if (this.speaking === token) this.stopTalk(false);
+    return ok;
+  }
+  // words over whatever animation is already playing (no gesture of its own): subtitle + voice + beak
+  async speakOnly(text, seconds) {
+    if (!text) return;
+    const clip = await this.voice?.prepare(text).catch(() => null);
+    const dur = clip ? clip.duration + 0.25 : (seconds ?? Math.max(1.4, text.split(/\s+/).length * 0.33 + 0.6));
+    this.room.caption(text, dur);
+    if (clip?.kind === 'audio') return clip.play((a) => this.r.setTalk(a));
+    clip?.play(null);
+    const token = { text }; this.envelope(text, dur * 1000, token, true);
+  }
+  // a syllable-ish made-up mouth movement: open on vowels, shut on gaps and punctuation
+  envelope(text, dur, token, free = false) {
+    clearInterval(this.talkTimer);
+    const chars = [...text], step = dur / Math.max(1, chars.length);
+    let i = 0;
     this.talkTimer = setInterval(() => {
+      if (!free && this.speaking !== token) return clearInterval(this.talkTimer);
       const c = chars[Math.floor(i)] || ' ';
       i += Math.max(1, 70 / step);
       const amp = /[aeiouyAEIOUY]/.test(c) ? 0.55 + Math.random() * 0.45 : /[.,!?…]/.test(c) ? 0 : /\s/.test(c) ? 0.08 : 0.25;
       this.r.setTalk(amp);
-      if (i >= chars.length) this.stopTalk();
+      if (i >= chars.length) { clearInterval(this.talkTimer); this.r.setTalk(0); }
     }, 70);
-    this.onSay?.(text);
-    return this.run(gesture, { ms: dur }).then((ok) => { if (this.speaking === token) this.stopTalk(); return ok; });
   }
-  stopTalk() { clearInterval(this.talkTimer); this.talkTimer = null; this.speaking = null; this.r.setTalk(0); }
+  stopTalk(stopVoice = true) { clearInterval(this.talkTimer); this.talkTimer = null; this.speaking = null; this.r.setTalk(0); if (stopVoice) this.voice?.stop(); }
   setTalk(a) { this.r.setTalk(a); }
 
   // the room bits, passed through
   addChat(user, text, id) { return this.room.addChat(user, text, id); }
   highlightChat(id) { this.room.highlightChat(id); }
   setWanted(name) { this.room.setWanted(name); }
+  setHero(name) { this.room.setHero(name); }
+  fx(name, on, ms) { this.room.fx(name, on, ms); if (name === 'tilt' && on && this.r.rig) this.r.rig.props.headsetWonky = 1; }
   burst(kind, n) { this.room.burst(kind, n); }
 }

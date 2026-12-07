@@ -25,7 +25,7 @@ const STUBBORN = ['mud', 'slime', 'sewage', 'splat', 'drink'];
 
 // defaults for game.config.json → cleaning (pairs are [at skill 0, at skill 1])
 const CLEAN_DEFAULTS = {
-  laneOverlap: 0.2, cleanWidth: 0.75, laneSway: 0.22, wobble: 0.05, stripWidth: 2.6,
+  laneOverlap: 0.2, cleanWidth: 0.8, laneSway: 0.22, wobble: 0.05, stripWidth: 2.6,
   walkOverCleanSpeed: [0.9, 1.15], turnSeconds: [3.4, 2.6],
   missStripChance: [0.3, 0.06], missStripGap: 0.45,
   stubbornThreshold: 0.28, scrubSeconds: [6, 4],
@@ -240,7 +240,7 @@ export class Agent {
     for (let c = first; c < last - r * 0.5;) {
       pos.push(c);
       // now and then he steps over a bit too far and leaves a thin strip (he'll notice later)
-      const miss = !second && Math.random() < this.C('missStripChance') + this.sloppy * 0.2;
+      const miss = !second && !this.focused && Math.random() < this.C('missStripChance') + this.sloppy * 0.2;
       gaps.push(miss);
       c += spacing * (miss ? 1 + this.C('missStripGap') : 1) * rnd(0.95, 1.05);
     }
@@ -356,6 +356,21 @@ export class Agent {
     return this.messes.find((m) => m.go && !m.handled) || null;
   }
 
+  // the dirtiest bit of floor left in the whole pool, nearer ones first
+  lastPatch() {
+    const d = this.dirt, g = d.grid, pl = this.player;
+    let best = null, bs = 0;
+    for (let i = 0; i < g.length; i++) {
+      if (g[i] < 0.04 || (this.patchTries?.get(i) || 0) >= 3) continue;
+      const [x, z] = d.cellCentre(i % d.gw, Math.floor(i / d.gw));
+      if (!this.world.walkable(x, z, 0.3)) continue;
+      const sc = g[i] / (1 + Math.hypot(x - pl.x, z - pl.z) * 0.12);
+      if (sc > bs) { bs = sc; best = { x, z, i }; }
+    }
+    if (best) { this.patchTries ||= new Map(); this.patchTries.set(best.i, (this.patchTries.get(best.i) || 0) + 1); }
+    return best;
+  }
+
   // ---------------------------------------------------------------- deciding what's next
   think() {
     this.noDirt = false;
@@ -374,6 +389,11 @@ export class Agent {
       this.pushNext = false;
       const t = this.choosePush(this.C('pushObjectsWithin'));
       if (t) return this.approachObject(t);
+    }
+    // 3b. the last couple of % (hype stage 3): forget the plan, go straight for the last dirty patches anywhere
+    if (this.focused) {
+      const t = this.lastPatch();
+      if (t) return this.goTo({ kind: 'dirt', x: t.x, z: t.z, big: false, mass: 1 });
     }
     // 4. next lane in the current section
     const sec = this.sec;
@@ -496,7 +516,7 @@ export class Agent {
     this.justEnded = true;
     pl.lookPoint = null;
     if (!l.fixup && this.props.loose().some((o) => o.y <= 0.01 && Math.hypot(o.x - pl.x, o.z - pl.z) < this.C('pushObjectsWithin'))) this.pushNext = true;
-    if (Math.random() < this.C('endPauseChance')) {
+    if (!this.focused && Math.random() < this.C('endPauseChance')) {
       const kinds = pick([['look_up'], ['stretch'], ['look_corner'], ['look_up', 'look_corner']]);
       this.react(kinds);
       this.hooks.onBreather?.(kinds);

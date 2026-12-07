@@ -70,7 +70,7 @@
   "cleaning": {
     "_help": "How Gaz works through the floor: one section at a time (shallow end, slope, deep end, then a strip along each side wall) in straight overlapping lanes, like mowing a lawn. Pairs are [at skill 0, at skill 1].",
     "laneOverlap": 0.2,
-    "cleanWidth": 0.75,
+    "cleanWidth": 0.8,
     "laneSway": 0.22,
     "wobble": 0.05,
     "stripWidth": 2.6,
@@ -148,5 +148,31 @@
       "likesGrumbleAt": 40,
       "likesGrumbleEvery": 45
     }
+  },
+  "hype": {
+    "_help": "The end of a round. stages: % of dirt left for 'nearly there' / 'almost' (chair dance, build music, chip) / 'don't touch anything' (full hype, cleaner speeds up by focusSpeed). Mess under legendaryBelow % (or on the countdown) is the once-a-round legendary meltdown. The win party lasts winSeconds; the round summary comes up summaryAfter seconds in.",
+    "stages": [10, 5, 2], "legendaryBelow": 1, "focusSpeed": 1.15, "musicVolume": 0.7,
+    "winSeconds": 14, "summaryAfter": 7, "offenderOnPoster": true,
+    "_party": "Big gifts set off a dance party on the Gaz cam. partyTiers: which gift tiers do it, per team (tiers are set by coins in gifts.config.json). partyCooldown: seconds before the next one.",
+    "partyTiers": { "gaz": ["big", "huge"], "chaos": ["huge"] }, "partyCooldown": 15
+  },
+  "audio": {
+    "_help": "Your own music files go in assets/audio/ (served at /assets/audio/...). Only start..end (seconds) of each file plays, fading in and out, so pick the exact bit of the song you want. heroTrack plays during the reset save window (heroTrackStart..heroTrackEnd, loops if the window is extended). clips: hype = stage 3 and the countdown (loops), win = the win party, bigClean = a clean gift that takes off at least bigCleanFrom dirt, saved = someone saved the pool, party = a big Team Gaz gift's dance party, chaosParty = a huge Team Chaos gift's stress dance. Leave file empty to use the built-in synth music. Only use music you have the rights to stream.",
+    "heroTrack": "/assets/audio/hero-track.mp3", "heroTrackStart": 0, "heroTrackEnd": 10, "heroVolume": 0.9,
+    "bigCleanFrom": 20000,
+    "clips": {
+      "hype": { "file": "", "start": 0, "end": 15, "volume": 0.85, "loop": true },
+      "win": { "file": "", "start": 0, "end": 12, "volume": 0.9 },
+      "bigClean": { "file": "", "start": 0, "end": 6, "volume": 0.85 },
+      "saved": { "file": "", "start": 0, "end": 6, "volume": 0.85 },
+      "party": { "file": "", "start": 0, "end": 10, "volume": 0.85 },
+      "chaosParty": { "file": "", "start": 0, "end": 8, "volume": 0.85 }
+    }
+  },
+  "voice": {
+    "_help": "Gaz's voice. With ELEVENLABS_API_KEY and ELEVENLABS_VOICE_ID in .env, every line is spoken in that voice (cached in data/tts-cache, so repeats are free). Without them he uses the browser's built-in voice (browser: pitch/rate, voice = part of a voice name), or set browserFallback false for subtitles only. maxWaitMs: if a new line takes longer than this to make, he just shows the subtitle. enabled false: subtitles only. elevenlabs: model and how expressive (style) / steady (stability) he is; voiceId here overrides .env.",
+    "enabled": true, "browserFallback": true, "volume": 1, "maxWaitMs": 2500,
+    "browser": { "pitch": 1.6, "rate": 1.12, "voice": "" },
+    "elevenlabs": { "voiceId": "", "model": "eleven_flash_v2_5", "stability": 0.35, "similarity": 0.8, "style": 0.55, "speed": 1.05 }
   }
 }
