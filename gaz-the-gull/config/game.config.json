@@ -70,6 +70,7 @@
   "cleaning": {
     "_help": "How Gaz works through the floor: one section at a time (shallow end, slope, deep end, then a strip along each side wall) in straight overlapping lanes, like mowing a lawn. Pairs are [at skill 0, at skill 1].",
     "laneOverlap": 0.2,
+    "cleanWidth": 0.75,
     "laneSway": 0.22,
     "wobble": 0.05,
     "stripWidth": 2.6,
@@ -87,7 +88,7 @@
     "finishLaneIfLeft": 0.35,
     "pushObjectsWithin": 8,
     "endPauseChance": [0.16, 0.08],
-    "_notes": "laneOverlap: how much each lane overlaps the last (0.2 = 20%). laneSway: side-to-side sway of the scrubber (m). wobble: how far his line wanders off straight (radians). stripWidth: width of the poolside strips (m). missStripChance: chance per lane of stepping over too far and leaving a thin strip (missStripGap = how much too far, as a fraction of a lane); he goes back for them at the end of the section. stubbornThreshold: how dirty a spot has to still be after a pass before he stops and scrubs it. fixupRounds: how many look-back passes per section. If the look-back would need more than maxFixupLanes short passes, or more than secondPassAt of the section is still dirty, he does one full second pass (lanes offset by half a lane) instead. bigMessScale: how much gift mess counts as big enough to go and deal with straight away (big/huge gifts always do); finishLaneIfLeft: if less than this much of the lane is left he finishes it first. pushObjectsWithin: rubbish this close gets binned at the end of a lane. endPauseChance: chance of a breather at the end of a lane."
+    "_notes": "laneOverlap: how much each lane overlaps the last (0.2 = 20%). cleanWidth: the part of the scrubber's width that cleans fully (the rim only half-cleans); lanes are spaced by it. laneSway: side-to-side sway of the scrubber (m). wobble: how far his line wanders off straight (radians). stripWidth: width of the poolside strips (m). missStripChance: chance per lane of stepping over too far and leaving a thin strip (missStripGap = how much too far, as a fraction of a lane); he goes back for them at the end of the section. stubbornThreshold: how dirty a spot has to still be after a pass before he stops and scrubs it. fixupRounds: how many look-back passes per section. If the look-back would need more than maxFixupLanes short passes, or more than secondPassAt of the section is still dirty, he does one full second pass (lanes offset by half a lane) instead. bigMessScale: how much gift mess counts as big enough to go and deal with straight away (big/huge gifts always do); finishLaneIfLeft: if less than this much of the lane is left he finishes it first. pushObjectsWithin: rubbish this close gets binned at the end of a lane. endPauseChance: chance of a breather at the end of a lane."
   },
   "dirt": {
     "_help": "How messy a fresh round is. Counts grow with the round number.",
@@ -120,8 +121,11 @@
     "chatLines": 7,
     "showRoom": true,
     "sprites": {
-      "_help": "heightPct = how tall the pose images are drawn, as % of the cam height.",
-      "heightPct": 96
+      "_help": "Where the pose images sit in the cam: heightPct = height as % of the cam, xPct = centre across (0 left .. 100 right), bottomPct = bottom edge up from the bottom of the cam. hideDeskProps hides the drawn mic and mug when the poses already have them.",
+      "heightPct": 84,
+      "xPct": 64,
+      "bottomPct": 12,
+      "hideDeskProps": true
     },
     "model": {
       "_help": "file = the .glb. focus = where the camera aims, 0 feet .. 1 top of head. frame = how much of his height fills the view. jawBone = regex for the beak/jaw bone name. jawOpenDegrees / jawAxisSign = how far and which way it opens with his voice.",

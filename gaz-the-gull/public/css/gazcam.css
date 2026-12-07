@@ -75,3 +75,5 @@
 @keyframes gc-chaos { 50% { filter: hue-rotate(-95deg) saturate(1.6) brightness(.85); } }
 .gc-room.gc-noroom .gc-wall, .gc-room.gc-noroom .gc-rgb, .gc-room.gc-noroom .gc-shelf, .gc-room.gc-noroom .gc-poster, .gc-room.gc-noroom .gc-live, .gc-room.gc-noroom .gc-desk, .gc-room.gc-noroom .gc-mic { display: none; }
 @keyframes rec { 50% { opacity: .25; } }
+.gazcam.gc-pose-props .gc-mic, .gazcam.gc-pose-props .gc-mug { display: none; }
+.gc-sprite img { filter: drop-shadow(0 0 1.2em rgba(60, 140, 255, .25)); }

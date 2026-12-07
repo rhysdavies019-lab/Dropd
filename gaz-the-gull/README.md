@@ -180,7 +180,7 @@ His lines are in `public/js/character/lines.js` (Phase 4 adds Claude-written lin
 
 **How he's drawn**: `character.mode` in `game.config.json`:
 
-- `"sprites"` (default): pose images in `assets/character/poses/`, one per state. The poses README lists the file names and the optional beak-open and blink frames. The game animates them itself: breathing, head sway, blinks, beak in time with speech, squash-and-stretch and a cross-fade between poses, feathers when he rages, confetti when he celebrates. Until `idle.png` exists it uses the illustrated stand-in.
+- `"sprites"` (default): pose images in `assets/character/poses/`, one per state. The poses README lists the file names and the optional beak-open and blink frames. The game animates them itself: breathing, head sway, blinks, beak in time with speech, squash-and-stretch and a cross-fade between poses, feathers when he rages, confetti when he celebrates. `idle.png` is already there: Gaz cut out of your reference picture (`reference/gaz-3d-reference.jpg`). Add the other poses (and `_talk` / `_blink` frames so his beak and eyes move) and they're used automatically. If there's no `idle.png`, it uses the illustrated stand-in.
 - `"model"`: a rigged 3D Gaz in `assets/character/gaz.glb`, rendered with three.js in the Gaz cam with its own camera, a warm key light and the blue monitor glow. Animation clips are played by state name and cross-fade. A missing clip falls back to idle. The jaw/beak bone opens with his voice. Camera framing and the jaw bone name are in `character.model`.
 - `"standin"`: the illustrated SVG.
 

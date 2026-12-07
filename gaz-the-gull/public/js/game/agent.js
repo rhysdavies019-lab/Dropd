@@ -25,7 +25,7 @@ const STUBBORN = ['mud', 'slime', 'sewage', 'splat', 'drink'];
 
 // defaults for game.config.json → cleaning (pairs are [at skill 0, at skill 1])
 const CLEAN_DEFAULTS = {
-  laneOverlap: 0.2, laneSway: 0.22, wobble: 0.05, stripWidth: 2.6,
+  laneOverlap: 0.2, cleanWidth: 0.75, laneSway: 0.22, wobble: 0.05, stripWidth: 2.6,
   walkOverCleanSpeed: [0.9, 1.15], turnSeconds: [3.4, 2.6],
   missStripChance: [0.3, 0.06], missStripGap: 0.45,
   stubbornThreshold: 0.28, scrubSeconds: [6, 4],
@@ -188,7 +188,8 @@ export class Agent {
     return out;
   }
   dirtyCells(sec, thr = this.C('fixupThreshold')) { const g = this.dirt.grid; return sec.cells.filter((i) => g[i] > thr); }
-  laneSpacing() { return (2 * this.cfg.player.mopRadius + 2 * this.C('laneSway')) * (1 - this.C('laneOverlap')); }
+  // lanes are spaced by the part of the scrubber that cleans properly (its rim only half-cleans), so no faint stripes are left between lanes
+  laneSpacing() { return (2 * this.cfg.player.mopRadius * this.C('cleanWidth') + 2 * this.C('laneSway')) * (1 - this.C('laneOverlap')); }
 
   // coordinates along / across a lane
   alongOf(axis, x, z) { return axis === 'x' ? x : z; }

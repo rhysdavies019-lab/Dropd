@@ -27,6 +27,8 @@ export class Character {
     }
     if (!r) r = await StandInRenderer.create(room.charEl);
     room.host.dataset.renderer = r.name;
+    // pose images that already have the mic and mug in them: don't draw a second set
+    if (r.name === 'sprites' && cfg.sprites?.hideDeskProps !== false) room.host.classList.add('gc-pose-props');
     log(`character: ${r.name}`);
     return new Character(room, r, cfg);
   }

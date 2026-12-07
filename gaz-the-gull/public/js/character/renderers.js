@@ -55,9 +55,9 @@ export class SpriteRenderer {
     el.innerHTML = '';
     this.wrap = document.createElement('div');
     this.wrap.className = 'gc-sprite';
-    Object.assign(this.wrap.style, { position: 'absolute', inset: '0', transformOrigin: '50% 100%' });
+    Object.assign(this.wrap.style, { position: 'absolute', inset: '0', transformOrigin: `${opts.xPct ?? 50}% ${100 - (opts.bottomPct ?? 0)}%` });
     el.append(this.wrap);
-    const img = () => { const i = document.createElement('img'); i.alt = ''; i.draggable = false; Object.assign(i.style, { position: 'absolute', left: '50%', bottom: '0', height: `${opts.heightPct || 96}%`, transform: 'translateX(-50%)', transition: 'opacity .16s linear', opacity: '0' }); this.wrap.append(i); return i; };
+    const img = () => { const i = document.createElement('img'); i.alt = ''; i.draggable = false; Object.assign(i.style, { position: 'absolute', left: `${opts.xPct ?? 50}%`, bottom: `${opts.bottomPct ?? 0}%`, height: `${opts.heightPct || 96}%`, transform: 'translateX(-50%)', transition: 'opacity .16s linear', opacity: '0' }); this.wrap.append(i); return i; };
     this.layers = [img(), img()];       // cross-fade between poses
     this.talkImg = img(); this.talkImg.style.transition = 'none';
     this.blinkImg = img(); this.blinkImg.style.transition = 'none';

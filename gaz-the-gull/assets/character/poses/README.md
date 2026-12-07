@@ -4,7 +4,7 @@ Pose images for `character.mode: "sprites"` (game.config.json). The game brings 
 breathing, head sway, blinks, beak flaps in time with what he says, squash-and-stretch and a cross-fade
 between poses, feathers when he rages and confetti when he celebrates.
 
-Until `idle.png` exists here, the Gaz cam uses the illustrated stand-in.
+`idle.png` is Gaz cut out of `reference/gaz-3d-reference.jpg` (his mic and mug are in the picture, so the Gaz cam hides its own; see `character.sprites.hideDeskProps`). It's a wave with the beak open, so until more poses arrive he stays in that pose, with breathing, sway and bounce. Without `idle_talk.png` and `idle_blink.png` his beak and eyes don't move. If `idle.png` is removed, the Gaz cam uses the illustrated stand-in.
 
 ## Files
 
@@ -39,5 +39,6 @@ Optional extras per state, the same pose with one thing changed:
 - **Transparent background**, Gaz only: no desk, monitor, mic or room (the Gaz cam draws those).
 - Framed from about the waist up, the same size and position in every image, facing camera
   (read_chat turned towards the right of the picture, where his monitor is).
-- Square or portrait, at least 1000 px tall.
+- Square or portrait, at least 1000 px tall. If your pictures come with a background, they can be cut out the same way `idle.png` was (rembg, u2net model).
+- If he sits too big, small or off-centre in the cam, change `heightPct`, `xPct` and `bottomPct` in `character.sprites`.
 - No food or snacks.
