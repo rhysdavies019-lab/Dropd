@@ -1,0 +1,370 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="gaz-scene" viewBox="0 0 1000 1150" width="1000" height="1150" overflow="hidden">
+  <!--
+    GAZ THE GULL: layered, animatable rig.
+    Every element with an id + data-pivot is driven by public/js/gaz-rig.js.
+    data-pivot is "x y" in the coordinate space of the element's parent.
+    See assets/character/README.md for the full layer list.
+  -->
+  <defs>
+    <style>
+      .o  { stroke:#1b1b1f; stroke-width:6; stroke-linejoin:round; stroke-linecap:round; }
+      .o4 { stroke:#1b1b1f; stroke-width:4; stroke-linejoin:round; stroke-linecap:round; }
+      .o3 { stroke:#1b1b1f; stroke-width:3; stroke-linejoin:round; stroke-linecap:round; }
+      .nf { fill:none; }
+      .feather { fill:#f6f5f0; }
+      .fshade  { fill:#dcdcd8; }
+      .grey    { fill:#c3c7cc; }
+      .dgrey   { fill:#9ba0a7; }
+      .beak    { fill:#f7c81e; }
+      .bshade  { fill:#e0a812; }
+      .lid     { fill:#a3a7ad; }
+      .vest    { fill:#dcef2a; }
+      .vshade  { fill:#bfd21a; }
+      .stripe  { fill:#a4a9ae; }
+      .ink     { fill:#1b1b1f; }
+      .wood    { fill:#8a5a34; }
+      .text-wanted { font-family:'Bangers', Impact, sans-serif; }
+      .text-marker { font-family:'Permanent Marker', 'Comic Sans MS', cursive; }
+      .text-hand   { font-family:'Patrick Hand', 'Comic Sans MS', cursive; }
+    </style>
+    <clipPath id="clip-head">
+      <path d="M600 300 C680 298 758 338 784 418 L806 436 L789 456 C804 500 801 560 781 600 L800 616 L772 626 C750 666 700 690 640 696 L560 696 C500 690 455 660 436 616 L410 621 L424 596 C409 560 404 520 410 480 L390 470 L412 454 C426 380 500 302 600 300 Z"/>
+    </clipPath>
+    <clipPath id="clip-eye-l"><ellipse cx="505" cy="472" rx="46" ry="41"/></clipPath>
+    <clipPath id="clip-eye-r"><ellipse cx="642" cy="464" rx="52" ry="45"/></clipPath>
+    <clipPath id="clip-above-desk"><rect x="-400" y="-400" width="1800" height="1356"/></clipPath>
+    <clipPath id="clip-torso">
+      <path d="M470 650 C420 668 392 702 386 742 L372 1010 L850 1010 L836 742 C830 702 792 668 742 650 Z"/>
+    </clipPath>
+  </defs>
+
+  <!-- ============ CORKBOARD (behind everything) ============ -->
+  <g id="corkboard" data-pivot="310 280">
+    <rect x="30" y="30" width="560" height="500" rx="12" fill="#7a4e2c" class="o"/>
+    <rect x="50" y="50" width="520" height="460" rx="4" fill="#c99d63" stroke="#5b3a20" stroke-width="4"/>
+    <g fill="#b0864f" opacity=".7">
+      <circle cx="90" cy="420" r="3"/><circle cx="160" cy="470" r="2.5"/><circle cx="520" cy="80" r="3"/>
+      <circle cx="470" cy="330" r="2.5"/><circle cx="300" cy="490" r="3"/><circle cx="540" cy="460" r="2"/>
+      <circle cx="380" cy="400" r="2.5"/><circle cx="70" cy="120" r="2"/><circle cx="250" cy="420" r="2"/>
+    </g>
+    <!-- WANTED poster: name + title are live text -->
+    <g id="wanted-poster" data-pivot="210 80" transform="rotate(-2 210 220)">
+      <rect x="75" y="70" width="272" height="300" fill="#f3efe1" class="o4"/>
+      <text x="211" y="138" text-anchor="middle" class="text-wanted" font-size="70" fill="#1b1b1f" letter-spacing="2">WANTED</text>
+      <text id="wanted-name" x="211" y="176" text-anchor="middle" class="text-wanted" font-size="30" fill="#1b1b1f" letter-spacing="1">GAZ THE GULL</text>
+      <g id="wanted-mugshot" transform="translate(211 222)">
+        <path d="M-70 4 C-45 -22 -22 -18 -6 -4 C4 -12 10 -14 16 -12 C34 -24 58 -26 78 -10 C56 -12 40 -6 26 4 C20 14 6 18 -6 14 C-24 20 -40 18 -48 10 C-56 6 -64 6 -70 4 Z" fill="#1b1b1f"/>
+      </g>
+      <text id="wanted-title-1" x="211" y="290" text-anchor="middle" class="text-wanted" font-size="24" fill="#1b1b1f">LAST SEEN:</text>
+      <text id="wanted-title-2" x="211" y="318" text-anchor="middle" class="text-wanted" font-size="24" fill="#1b1b1f">LANDFILL ARCADE</text>
+      <text id="wanted-reward" x="211" y="352" text-anchor="middle" class="text-hand" font-size="18" fill="#6b5a3a">REWARD: ONE (1) CHIP</text>
+      <circle cx="211" cy="82" r="8" fill="#d23b3b" class="o3"/>
+    </g>
+    <!-- live sticky notes are injected here by overlay.js -->
+    <g id="sticky-notes"></g>
+  </g>
+
+  <!-- ============ CHAIR ============ -->
+  <g id="chair" data-pivot="600 980">
+    <path d="M360 640 C360 600 400 585 600 585 C800 585 840 600 840 640 L860 1010 L340 1010 Z" fill="#26262d" class="o"/>
+    <path d="M378 650 C380 620 405 610 430 608 L410 1000 L362 1000 Z" fill="#ffd21a"/>
+    <path d="M822 650 C820 620 795 610 770 608 L790 1000 L838 1000 Z" fill="#ffd21a"/>
+    <path d="M360 640 C360 600 400 585 600 585 C800 585 840 600 840 640 L860 1010 L340 1010 Z" fill="none" class="o"/>
+  </g>
+
+  <!-- ============ GAZ (back layer: torso, head) ============ -->
+  <g id="gaz" data-pivot="600 1000">
+    <g id="gaz-back">
+      <g id="torso" data-pivot="600 990">
+        <!-- body -->
+        <path d="M470 650 C420 668 392 702 386 742 L372 1010 L850 1010 L836 742 C830 702 792 668 742 650 Z" class="feather o"/>
+        <g clip-path="url(#clip-torso)">
+          <path d="M560 700 L585 742 L560 760 L600 800 L575 830 L620 870 L600 900 L640 960 L560 1010 L500 900 Z" class="fshade"/>
+          <path d="M610 760 l18 22 l-14 6 l22 18 l-18 4 l14 20 l-26 -10 Z" class="grey"/>
+          <path d="M540 820 l16 18 l-12 4 l14 16 l-22 -6 Z" class="grey"/>
+        </g>
+        <!-- hi-vis vest: left panel -->
+        <g id="vest">
+          <path d="M398 742 C410 712 450 690 492 680 C510 760 530 860 552 1010 L374 1010 Z" class="vest o"/>
+          <path d="M398 742 C406 724 420 712 440 702 L420 1010 L374 1010 Z" class="vshade"/>
+          <!-- right panel -->
+          <path d="M824 742 C812 712 772 690 728 680 C706 760 690 860 670 1010 L848 1010 Z" class="vest o"/>
+          <path d="M824 742 C816 724 802 712 782 702 L806 1010 L848 1010 Z" class="vshade"/>
+          <!-- reflective stripes -->
+          <path d="M380 900 L532 900 L538 934 L378 934 Z" class="stripe"/>
+          <path d="M377 958 L541 958 L546 992 L375 992 Z" class="stripe"/>
+          <path d="M688 900 L842 900 L844 934 L684 934 Z" class="stripe"/>
+          <path d="M681 958 L845 958 L847 992 L677 992 Z" class="stripe"/>
+          <path d="M380 905 L532 905 M377 963 L541 963 M688 905 L842 905 M681 963 L845 963" stroke="#d4d7da" stroke-width="4" class="nf"/>
+          <!-- black trim on the opening -->
+          <path d="M492 680 C510 760 530 860 552 1010" class="nf" stroke="#1b1b1f" stroke-width="10" stroke-linecap="round"/>
+          <path d="M728 680 C706 760 690 860 670 1010" class="nf" stroke="#1b1b1f" stroke-width="10" stroke-linecap="round"/>
+          <!-- GAZ THE GULL badge -->
+          <g id="badge" data-pivot="752 822">
+            <rect x="706" y="772" width="94" height="100" rx="10" class="ink"/>
+            <rect x="712" y="778" width="82" height="88" rx="7" fill="none" stroke="#f6f5f0" stroke-width="2.5"/>
+            <g transform="translate(753 806)">
+              <path d="M-16 6 C-16 -6 -8 -14 2 -14 C10 -14 14 -8 14 -2 L22 -2 L14 4 C12 12 4 16 -6 16 L-20 16 L-26 10 Z" fill="#f6f5f0"/>
+              <circle cx="6" cy="-6" r="2" fill="#1b1b1f"/>
+            </g>
+            <text x="753" y="842" text-anchor="middle" class="text-wanted" font-size="20" fill="#f6f5f0" letter-spacing="1">GAZ</text>
+            <text x="753" y="860" text-anchor="middle" class="text-wanted" font-size="13" fill="#f6f5f0" letter-spacing="1">THE GULL</text>
+          </g>
+        </g>
+        <!-- scruffy ruffles: shown when dishevelled (after collapse / chaos) -->
+        <g id="ruffle-body" opacity="0">
+          <path d="M386 760 l-26 -10 l18 22 l-24 4 l26 12" class="feather o4"/>
+          <path d="M836 770 l28 -14 l-14 24 l26 2 l-28 14" class="feather o4"/>
+          <path d="M600 700 l-8 -26 l18 16 l6 -24 l8 30" class="feather o4"/>
+        </g>
+
+        <!-- ============ HEAD ============ -->
+        <g id="head" data-pivot="600 680">
+          <!-- headset: back ear cup (behind head) -->
+          <g id="headset-back" data-pivot="600 330">
+            <ellipse cx="428" cy="462" rx="34" ry="58" fill="#1f1f25" class="o"/>
+          </g>
+          <!-- head shape -->
+          <path id="head-shape" d="M600 300 C680 298 758 338 784 418 L806 436 L789 456 C804 500 801 560 781 600 L800 616 L772 626 C750 666 700 690 640 696 L560 696 C500 690 455 660 436 616 L410 621 L424 596 C409 560 404 520 410 480 L390 470 L412 454 C426 380 500 302 600 300 Z" class="feather"/>
+          <g clip-path="url(#clip-head)">
+            <!-- grey patches -->
+            <path d="M700 330 L800 360 L810 520 L760 500 L776 470 L740 452 L762 420 L716 400 L732 370 Z" class="grey"/>
+            <path d="M676 540 l34 -8 l-10 18 l30 0 l-22 18 l22 10 l-40 6 l-20 -14 Z" class="grey"/>
+            <path d="M440 560 l26 6 l-8 14 l22 6 l-30 10 Z" class="grey"/>
+            <path d="M520 312 l30 22 l14 -16 l14 24 l18 -20 l6 30 l-90 6 Z" class="fshade"/>
+            <path d="M560 696 C580 670 620 660 640 696 Z" class="fshade"/>
+          </g>
+          <path d="M600 300 C680 298 758 338 784 418 L806 436 L789 456 C804 500 801 560 781 600 L800 616 L772 626 C750 666 700 690 640 696 L560 696 C500 690 455 660 436 616 L410 621 L424 596 C409 560 404 520 410 480 L390 470 L412 454 C426 380 500 302 600 300 Z" class="nf o"/>
+          <!-- feather tufts that go missing in chaos -->
+          <g id="tufts">
+            <path id="tuft-1" d="M412 454 L380 440 L404 470 L376 478 L410 480" class="feather o4"/>
+            <path id="tuft-2" d="M806 436 L834 424 L812 452 L838 462 L789 456" class="feather o4"/>
+            <path id="tuft-3" d="M800 616 L828 618 L806 630 L820 646 L772 626" class="feather o4"/>
+          </g>
+          <!-- headset band -->
+          <g id="headset" data-pivot="600 330">
+            <path d="M432 410 C450 330 530 288 610 290 C700 292 770 350 784 440" class="nf" stroke="#1b1b1f" stroke-width="30" stroke-linecap="round"/>
+            <path d="M432 410 C450 330 530 288 610 290 C700 292 770 350 784 440" class="nf" stroke="#34343c" stroke-width="16" stroke-linecap="round"/>
+            <path d="M470 352 C510 318 560 304 610 304" class="nf" stroke="#4a4a54" stroke-width="5" stroke-linecap="round"/>
+            <!-- front ear cup -->
+            <g id="headset-cup">
+              <ellipse cx="780" cy="478" rx="58" ry="70" fill="#1f1f25" class="o"/>
+              <ellipse cx="788" cy="478" rx="42" ry="52" fill="#2b2b33" stroke="#ffd21a" stroke-width="7"/>
+              <path d="M796 446 L774 482 L790 482 L780 512 L806 470 L790 470 L800 446 Z" fill="#ffd21a" stroke="#1b1b1f" stroke-width="2.5" stroke-linejoin="round"/>
+            </g>
+            <!-- mic boom -->
+            <g id="mic" data-pivot="760 530">
+              <path d="M758 532 C750 590 710 612 668 612" class="nf" stroke="#1b1b1f" stroke-width="12" stroke-linecap="round"/>
+              <path d="M758 532 C750 590 710 612 668 612" class="nf" stroke="#3a3a42" stroke-width="5" stroke-linecap="round"/>
+              <ellipse cx="660" cy="612" rx="18" ry="14" fill="#1f1f25" class="o4"/>
+            </g>
+          </g>
+          <!-- head feather (crest): three strands -->
+          <g id="head-feather" data-pivot="610 318">
+            <path id="crest-2" d="M578 320 C548 292 532 256 540 214 C556 254 576 272 602 288 Z" class="feather o4"/>
+            <path id="crest-3" d="M650 316 C672 284 700 270 736 270 C708 288 690 304 672 328 Z" class="feather o4"/>
+            <path id="crest-1" d="M584 322 C556 250 576 168 650 112 C636 162 646 194 670 210 C660 166 684 134 724 118 C712 186 692 258 644 320 C628 312 602 312 584 322 Z" class="feather o"/>
+            <path d="M612 296 C606 246 620 196 646 162" class="nf" stroke="#c3c7cc" stroke-width="4" stroke-linecap="round"/>
+          </g>
+          <!-- ruffles on the head when dishevelled -->
+          <g id="ruffle-head" opacity="0">
+            <path d="M520 312 l-14 -26 l22 14 l4 -26 l12 30" class="feather o4"/>
+            <path d="M720 330 l20 -22 l-2 26 l24 -8 l-20 22" class="feather o4"/>
+          </g>
+
+          <!-- ============ FACE (shifts as a whole to turn the head) ============ -->
+          <g id="face" data-pivot="575 480">
+            <!-- tired bags -->
+            <path d="M466 512 C490 526 524 526 546 510" class="nf" stroke="#9ba0a7" stroke-width="4" stroke-linecap="round"/>
+            <path d="M598 506 C624 524 664 524 690 504" class="nf" stroke="#9ba0a7" stroke-width="4" stroke-linecap="round"/>
+            <!-- LEFT EYE (screen left) -->
+            <g id="eye-l" data-pivot="505 472">
+              <ellipse cx="505" cy="472" rx="46" ry="41" fill="#ffffff"/>
+              <g clip-path="url(#clip-eye-l)">
+                <g id="pupil-l" data-pivot="505 472">
+                  <circle cx="500" cy="478" r="24" fill="#86c248"/>
+                  <circle cx="500" cy="478" r="24" fill="none" stroke="#4d8a28" stroke-width="5"/>
+                  <circle cx="500" cy="478" r="11" fill="#111114"/>
+                  <circle cx="493" cy="471" r="4.5" fill="#ffffff"/>
+                </g>
+                <g id="lid-l-bottom" data-pivot="505 472">
+                  <path d="M450 520 L560 520 L560 600 L450 600 Z" class="lid"/>
+                  <path d="M450 520 C480 512 530 512 560 520" class="nf" stroke="#1b1b1f" stroke-width="4"/>
+                </g>
+                <g id="lid-l-top" data-pivot="505 472">
+                  <path d="M450 350 L560 350 L560 431 C530 424 480 424 450 431 Z" class="lid"/>
+                  <path d="M450 405 C480 398 530 398 560 405" class="nf" stroke="#8b9097" stroke-width="3"/>
+                  <path d="M450 431 C480 424 530 424 560 431" class="nf" stroke="#1b1b1f" stroke-width="6" stroke-linecap="round"/>
+                </g>
+              </g>
+              <ellipse cx="505" cy="472" rx="46" ry="41" class="nf o"/>
+            </g>
+            <!-- RIGHT EYE (screen right) -->
+            <g id="eye-r" data-pivot="642 464">
+              <ellipse cx="642" cy="464" rx="52" ry="45" fill="#ffffff"/>
+              <g clip-path="url(#clip-eye-r)">
+                <g id="pupil-r" data-pivot="642 464">
+                  <circle cx="636" cy="470" r="26" fill="#86c248"/>
+                  <circle cx="636" cy="470" r="26" fill="none" stroke="#4d8a28" stroke-width="5"/>
+                  <circle cx="636" cy="470" r="12" fill="#111114"/>
+                  <circle cx="628" cy="462" r="5" fill="#ffffff"/>
+                </g>
+                <g id="lid-r-bottom" data-pivot="642 464">
+                  <path d="M582 516 L702 516 L702 600 L582 600 Z" class="lid"/>
+                  <path d="M582 516 C614 508 670 508 702 516" class="nf" stroke="#1b1b1f" stroke-width="4"/>
+                </g>
+                <g id="lid-r-top" data-pivot="642 464">
+                  <path d="M582 330 L702 330 L702 419 C670 412 614 412 582 419 Z" class="lid"/>
+                  <path d="M582 392 C614 385 670 385 702 392" class="nf" stroke="#8b9097" stroke-width="3"/>
+                  <path d="M582 419 C614 412 670 412 702 419" class="nf" stroke="#1b1b1f" stroke-width="6" stroke-linecap="round"/>
+                </g>
+              </g>
+              <ellipse cx="642" cy="464" rx="52" ry="45" class="nf o"/>
+            </g>
+            <!-- eyebrows -->
+            <g id="brow-l" data-pivot="505 420">
+              <path d="M458 424 C478 412 512 408 548 416" class="nf" stroke="#2a2a30" stroke-width="15" stroke-linecap="round"/>
+            </g>
+            <g id="brow-r" data-pivot="642 406">
+              <path d="M596 410 C628 398 666 396 698 406" class="nf" stroke="#2a2a30" stroke-width="16" stroke-linecap="round"/>
+            </g>
+            <!-- smug cheek line (happy) -->
+            <path id="grin" d="M640 566 C656 572 668 566 676 552" class="nf" stroke="#1b1b1f" stroke-width="5" stroke-linecap="round" opacity="0"/>
+            <!-- sweat drop (stressed) -->
+            <path id="sweat" d="M712 410 C722 428 728 438 722 448 C716 456 702 454 700 444 C698 434 706 424 712 410 Z" fill="#8fd3ff" class="o3" opacity="0"/>
+
+            <!-- ============ BEAK ============ -->
+            <g id="beak" data-pivot="634 540">
+              <!-- inside of the mouth: a wedge rebuilt every frame from the jaw angle -->
+              <path id="mouth-inside" d="M640 572 Z" fill="#5e1820" stroke="#1b1b1f" stroke-width="4" stroke-linejoin="round"/>
+              <path id="tongue" d="M640 572 Z" fill="#e0707a"/>
+              <g id="beak-bottom" data-pivot="640 572">
+                <path d="M640 562 C580 600 500 650 452 694 C470 706 502 702 530 686 C582 654 618 624 646 592 Z" class="beak o"/>
+                <path d="M620 590 C580 620 530 656 488 690 C506 692 524 684 540 674 C580 650 606 626 628 604 Z" class="bshade"/>
+              </g>
+              <g id="beak-top" data-pivot="634 540">
+                <path d="M548 494 C492 516 440 600 424 690 C420 708 416 722 418 736 C432 726 440 714 448 700 C500 652 580 602 642 562 C648 540 642 520 630 508 C606 494 576 488 548 494 Z" class="beak o"/>
+                <path d="M642 562 C580 602 500 652 448 700 C440 714 432 726 418 736 C428 716 440 700 456 684 C510 640 570 604 628 572 Z" class="bshade"/>
+                <path d="M470 600 C460 630 446 660 438 690" class="nf" stroke="#fbe27a" stroke-width="7" stroke-linecap="round" opacity=".8"/>
+                <!-- nostril -->
+                <path d="M548 532 C560 526 572 528 578 534" class="nf" stroke="#1b1b1f" stroke-width="5" stroke-linecap="round"/>
+                <!-- smudges (kept subtle) -->
+                <g fill="#8a6a22" opacity=".3">
+                  <circle cx="520" cy="566" r="6"/><circle cx="534" cy="552" r="3.5"/><circle cx="478" cy="616" r="4.5"/>
+                  <circle cx="600" cy="514" r="3"/><circle cx="452" cy="668" r="3.5"/><circle cx="500" cy="590" r="2.5"/>
+                </g>
+                <!-- droopy mouth corner -->
+                <path d="M640 560 C652 566 656 578 650 592" class="nf" stroke="#1b1b1f" stroke-width="5" stroke-linecap="round"/>
+              </g>
+            </g>
+          </g>
+          </g>
+        </g>
+      </g>
+    </g>
+  </g>
+
+  <!-- ============ DESK ============ -->
+  <g id="desk" data-pivot="500 1050">
+    <path d="M-20 950 L1020 950 L1020 1160 L-20 1160 Z" fill="#8a5a34" class="o"/>
+    <path d="M-20 950 L1020 950 L1020 972 L-20 972 Z" fill="#a8744a"/>
+    <g class="nf" stroke="#6e4527" stroke-width="4" stroke-linecap="round" opacity=".8">
+      <path d="M40 1010 C160 1004 260 1016 380 1008"/>
+      <path d="M560 1030 C700 1022 820 1036 960 1026"/>
+      <path d="M120 1090 C260 1082 420 1096 560 1086"/>
+      <path d="M700 1110 C800 1104 880 1112 980 1106"/>
+    </g>
+    <!-- crumbs -->
+    <g id="crumbs" fill="#e8c46a" stroke="#b88a3a" stroke-width="1.5">
+      <path d="M736 1078 l8 -4 l4 7 l-7 4 Z"/><path d="M760 1092 l6 -2 l2 6 l-6 2 Z"/><path d="M372 1080 l7 -3 l3 6 l-6 3 Z"/>
+    </g>
+  </g>
+
+  <!-- ============ VOLT CAN ============ -->
+  <g id="can" data-pivot="190 1044">
+    <rect x="66" y="800" width="124" height="244" rx="12" fill="#18181b" class="o"/>
+    <ellipse cx="128" cy="804" rx="62" ry="14" fill="#9aa0a6" class="o4"/>
+    <ellipse cx="128" cy="804" rx="44" ry="8" fill="#7d838a"/>
+    <path d="M118 800 l18 0 l0 6 l-18 0 Z" fill="#c8ccd0" stroke="#1b1b1f" stroke-width="2"/>
+    <rect x="72" y="824" width="12" height="200" rx="6" fill="#2e2e33"/>
+    <text x="128" y="912" text-anchor="middle" class="text-wanted" font-size="58" fill="#a6e22e" transform="rotate(-8 128 900)" stroke="#1b1b1f" stroke-width="1.5">VOLT</text>
+    <path d="M90 930 l20 -18 M150 878 l18 -14 M96 870 l10 -10" stroke="#a6e22e" stroke-width="4" stroke-linecap="round"/>
+    <text x="128" y="960" text-anchor="middle" class="text-wanted" font-size="17" fill="#a6e22e">ENERGY</text>
+    <text x="128" y="980" text-anchor="middle" class="text-wanted" font-size="13" fill="#a6e22e">CITRUS BLAST</text>
+    <path d="M132 990 L118 1012 L128 1012 L122 1032 L140 1004 L130 1004 L136 990 Z" fill="#a6e22e"/>
+  </g>
+
+  <!-- ============ CHIP TRAY + CHIPS ============ -->
+  <g id="chip-tray" data-pivot="550 1060">
+    <path d="M372 990 L728 990 L748 1084 L352 1084 Z" fill="#2b4fa6" class="o"/>
+    <path d="M392 1002 L708 1002 L722 1070 L378 1070 Z" fill="#203d85"/>
+    <g id="chips">
+      <!-- each chip is its own group so it can fly or be eaten -->
+      <g id="chip-0"  data-pivot="430 1040"><path d="M398 1052 L432 1012 L462 1050 Z" fill="#f0cf72" class="o4"/></g>
+      <g id="chip-1"  data-pivot="480 1046"><path d="M450 1058 L492 1022 L512 1062 Z" fill="#ecc866" class="o4"/></g>
+      <g id="chip-2"  data-pivot="540 1046"><path d="M512 1060 L540 1016 L572 1058 Z" fill="#f0cf72" class="o4"/></g>
+      <g id="chip-3"  data-pivot="600 1046"><path d="M566 1056 L606 1020 L630 1060 Z" fill="#ecc866" class="o4"/></g>
+      <g id="chip-4"  data-pivot="660 1044"><path d="M626 1058 L664 1018 L694 1056 Z" fill="#f0cf72" class="o4"/></g>
+      <g id="chip-5"  data-pivot="460 1020"><path d="M428 1030 L470 994 L492 1036 Z" fill="#f3d47e" class="o4"/></g>
+      <g id="chip-6"  data-pivot="520 1016"><path d="M488 1032 L522 990 L550 1030 Z" fill="#ecc866" class="o4"/></g>
+      <g id="chip-7"  data-pivot="580 1016"><path d="M546 1030 L584 988 L612 1032 Z" fill="#f3d47e" class="o4"/></g>
+      <g id="chip-8"  data-pivot="640 1020"><path d="M606 1034 L646 996 L672 1034 Z" fill="#f0cf72" class="o4"/></g>
+      <g id="chip-9"  data-pivot="500 994"><path d="M468 1008 L506 966 L530 1008 Z" fill="#f0cf72" class="o4"/></g>
+      <g id="chip-10" data-pivot="560 990"><path d="M528 1006 L566 962 L592 1004 Z" fill="#ecc866" class="o4"/></g>
+      <g id="chip-11" data-pivot="616 994"><path d="M586 1010 L622 970 L648 1008 Z" fill="#f3d47e" class="o4"/></g>
+    </g>
+    <path d="M352 1084 L748 1084 L742 1098 L358 1098 Z" fill="#3b63c4" class="o4"/>
+  </g>
+
+  <!-- spilled drink (shown when the can tips over) -->
+  <path id="spill" d="M420 1080 C450 1062 540 1064 610 1076 C670 1086 660 1110 600 1114 C530 1120 440 1114 420 1100 Z" fill="#a6e22e" opacity="0" class="o3"/>
+
+  <!-- ============ RUBBER DUCK ============ -->
+  <g id="duck" data-pivot="905 1046">
+    <path d="M846 1000 C836 960 870 944 900 958 C900 920 920 900 946 904 C976 908 986 940 972 962 C1000 972 1000 1030 960 1046 L870 1046 C846 1040 840 1020 846 1000 Z" fill="#ffd21f" class="o"/>
+    <path d="M870 1046 C852 1036 846 1018 852 1004 C880 1020 930 1024 966 1012 C964 1030 958 1040 950 1046 Z" fill="#f2b90f"/>
+    <path d="M912 942 C892 936 872 940 862 950 C878 960 900 960 916 954 Z" fill="#ff8a1f" class="o4"/>
+    <circle cx="934" cy="928" r="7" fill="#1b1b1f"/>
+    <circle cx="932" cy="925" r="2.5" fill="#fff"/>
+    <path d="M900 1000 C916 990 940 990 954 998" class="nf" stroke="#1b1b1f" stroke-width="4" stroke-linecap="round"/>
+  </g>
+
+  <!-- ============ GAZ (front layer: wings rest on the desk) ============ -->
+  <g id="gaz-front-clip">
+  <g id="gaz-front">
+    <!-- LEFT WING (screen left). Drawn hanging straight down from its shoulder at local 0,0 -->
+    <g id="wing-l-root" transform="translate(400 740)">
+      <g id="wing-l" data-pivot="0 0">
+        <path d="M-36 -14 C-48 40 -44 100 -26 148 L26 148 C36 100 36 40 30 -14 C10 -30 -18 -30 -36 -14 Z" class="feather o"/>
+        <path d="M-40 40 C-42 80 -36 120 -26 148 L-6 148 C-20 110 -26 70 -24 30 Z" class="fshade"/>
+        <g id="wing-l-fore" data-pivot="0 140">
+          <path d="M-30 128 C-40 190 -34 248 -22 278 L-30 304 L-12 290 L-8 316 L6 294 L14 312 L22 284 C34 248 38 190 30 128 Z" class="feather o"/>
+          <path d="M-36 190 C-34 230 -30 256 -22 278 L22 284 C30 262 34 236 36 200 C20 214 -14 210 -36 190 Z" class="grey"/>
+          <path d="M-30 128 C-40 190 -34 248 -22 278 L-30 304 L-12 290 L-8 316 L6 294 L14 312 L22 284 C34 248 38 190 30 128" class="nf o"/>
+          <path d="M-22 278 L-30 304 L-12 290 L-8 316 L6 294 L14 312 L22 284 C10 272 -10 270 -22 278 Z" fill="#26262c"/>
+          <circle cx="-8" cy="300" r="3" fill="#f6f5f0"/><circle cx="10" cy="298" r="3" fill="#f6f5f0"/>
+          <path d="M-14 170 C-16 210 -12 240 -6 262 M10 170 C12 210 10 240 6 262" class="nf" stroke="#9ba0a7" stroke-width="4" stroke-linecap="round"/>
+        </g>
+      </g>
+    </g>
+    <!-- RIGHT WING (screen right) -->
+    <g id="wing-r-root" transform="translate(820 740)">
+      <g id="wing-r" data-pivot="0 0">
+        <path d="M-30 -14 C-36 40 -36 100 -26 148 L26 148 C44 100 48 40 36 -14 C18 -30 -10 -30 -30 -14 Z" class="feather o"/>
+        <path d="M40 40 C42 80 36 120 26 148 L6 148 C20 110 26 70 24 30 Z" class="fshade"/>
+        <g id="wing-r-fore" data-pivot="0 140">
+          <path d="M-30 128 C-38 190 -34 248 -22 284 L-14 312 L-6 294 L8 316 L12 290 L30 304 L22 278 C34 248 40 190 30 128 Z" class="feather o"/>
+          <path d="M-36 200 C-34 236 -30 262 -22 284 L22 278 C30 256 34 230 36 190 C14 210 -20 214 -36 200 Z" class="grey"/>
+          <path d="M-30 128 C-38 190 -34 248 -22 284 L-14 312 L-6 294 L8 316 L12 290 L30 304 L22 278 C34 248 40 190 30 128" class="nf o"/>
+          <path d="M-22 284 L-14 312 L-6 294 L8 316 L12 290 L30 304 L22 278 C10 270 -10 272 -22 284 Z" fill="#26262c"/>
+          <circle cx="-10" cy="298" r="3" fill="#f6f5f0"/><circle cx="8" cy="300" r="3" fill="#f6f5f0"/>
+          <path d="M-10 170 C-12 210 -10 240 -6 262 M14 170 C16 210 12 240 6 262" class="nf" stroke="#9ba0a7" stroke-width="4" stroke-linecap="round"/>
+        </g>
+      </g>
+    </g>
+  </g>
+
+  </g>
+  <!-- particles (feathers, flying chips) are spawned here -->
+  <g id="fx"></g>
+</svg>

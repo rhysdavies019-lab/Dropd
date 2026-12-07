@@ -1,0 +1,38 @@
+html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+#stage { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; transform-origin: 0 0; overflow: hidden; background: #000; }
+#view { position: absolute; inset: 0; width: 1080px; height: 1920px; display: block; }
+.ink { font-family: 'Bangers', Impact, sans-serif; color: #fff; -webkit-text-stroke: 3px #1b1b1f; paint-order: stroke fill; text-shadow: 0 5px 0 #1b1b1f; letter-spacing: 1.5px; }
+
+#hud { position: absolute; inset: 0; pointer-events: none; }
+#hud-top { position: absolute; left: 26px; right: 26px; top: 26px; display: flex; align-items: center; gap: 22px; }
+#hud-round, #hud-timer { font: 58px 'Bangers', Impact, sans-serif; color: #fff; -webkit-text-stroke: 4px #1b1b1f; paint-order: stroke fill; text-shadow: 0 6px 0 #1b1b1f; min-width: 150px; }
+#hud-timer { text-align: right; }
+#hud-clean { flex: 1; height: 56px; border-radius: 30px; background: #33414c; border: 6px solid #1b1b1f; position: relative; overflow: hidden; box-shadow: 0 6px 0 #1b1b1f; }
+#hud-clean-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0%; background: linear-gradient(#a7845a, #6b4a29); border-radius: 24px; }
+#hud-clean-text { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 36px 'Bangers', Impact, sans-serif; color: #fff; -webkit-text-stroke: 3px #1b1b1f; paint-order: stroke fill; letter-spacing: 1.5px; }
+#hud-session { position: absolute; top: 112px; left: 0; right: 0; text-align: center; font: 30px 'Bangers', Impact, sans-serif; color: #fff; -webkit-text-stroke: 3px #1b1b1f; paint-order: stroke fill; letter-spacing: 1.5px; }
+
+#banner { position: absolute; left: 0; right: 0; top: 640px; text-align: center; font: 150px/0.95 'Bangers', Impact, sans-serif; color: #ffd21a;
+  -webkit-text-stroke: 8px #1b1b1f; paint-order: stroke fill; text-shadow: 0 12px 0 #1b1b1f; opacity: 0; transform: scale(.2) rotate(-6deg); white-space: pre-line; }
+#banner.show { animation: banner-in .45s cubic-bezier(.2,1.6,.4,1) forwards; }
+#banner.hide { transition: opacity .4s; opacity: 0 !important; }
+@keyframes banner-in { from { opacity: 0; transform: scale(.2) rotate(-8deg); } to { opacity: 1; transform: scale(1) rotate(-3deg); } }
+
+#facecam { position: absolute; border: 7px solid #1b1b1f; border-radius: 26px; overflow: hidden; background: #e7e1d6; box-shadow: 0 8px 0 #1b1b1f; }
+#facecam-inner { position: absolute; inset: 0; }
+#facecam-inner svg { width: 100%; height: 100%; display: block; }
+#facecam-label { position: absolute; left: 12px; top: 10px; padding: 2px 12px; border-radius: 12px; background: #e53b3b; color: #fff; font: 22px 'Bangers', Impact, sans-serif; letter-spacing: 1.5px; border: 3px solid #1b1b1f; }
+#facecam-label::before { content: '● '; color: #fff; animation: rec 1.2s infinite; }
+@keyframes rec { 50% { opacity: .2; } }
+
+#ai-tag {
+  position: absolute; left: 18px; bottom: 18px; padding: 6px 14px; border-radius: 999px; z-index: 50;
+  background: rgba(20, 20, 26, .8); color: #fff; font: 24px 'Bangers', Impact, sans-serif; letter-spacing: 1.5px; border: 3px solid #ffd21a;
+}
+#ai-tag::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 50%; background: #7df9ff; vertical-align: 2px; }
+
+#hud-big-wrap { position: absolute; top: 150px; right: 30px; text-align: right; }
+#hud-big-label { font: 30px 'Bangers', Impact, sans-serif; color: #ffd21a; -webkit-text-stroke: 3px #1b1b1f; paint-order: stroke fill; letter-spacing: 2px; }
+#hud-big { font: 120px/0.9 'Bangers', Impact, sans-serif; color: #fff; -webkit-text-stroke: 7px #1b1b1f; paint-order: stroke fill; text-shadow: 0 8px 0 #1b1b1f; font-variant-numeric: tabular-nums; }
+#hud-big.low { color: #9cf07a; animation: pulse .7s infinite alternate; }
+@keyframes pulse { to { transform: scale(1.08); } }

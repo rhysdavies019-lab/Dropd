@@ -1,0 +1,19 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Gaz viewer</title>
+<link rel="stylesheet" href="/css/fonts.css">
+<style>body{margin:0;background:#7cc6dc;font-family:sans-serif} #stage{width:600px;height:690px} #stage svg{width:100%;height:100%;display:block}
+#btns{position:fixed;top:4px;right:4px;display:flex;flex-direction:column;gap:3px}</style></head>
+<body><div id="stage"></div><div id="btns"></div>
+<script type="module">
+import { GazRig, STATE_NAMES } from '/js/gaz-rig.js';
+const svgText = await (await fetch('/assets/character/gaz.svg')).text();
+document.getElementById('stage').innerHTML = svgText;
+await document.fonts.ready;
+const rig = window.rig = new GazRig(document.querySelector('#stage svg'), { onEvent: (e) => console.log('event', e) });
+for (const n of [...STATE_NAMES, 'calm', 'stressed', 'chaos', 'recover']) {
+  const b = document.createElement('button'); b.textContent = n;
+  b.onclick = () => ['calm','stressed','chaos'].includes(n) ? rig.setMood(n) : n === 'recover' ? rig.recoverStep() : rig.run(n);
+  document.getElementById('btns').appendChild(b);
+}
+window.viewerReady = true;
+</script></body></html>

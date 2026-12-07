@@ -1,0 +1,31 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Gaz the Gull's Pool</title>
+<link rel="stylesheet" href="/css/fonts.css">
+<link rel="stylesheet" href="/css/game.css">
+<script type="importmap">
+{ "imports": { "three": "/vendor/three/build/three.module.js", "three/addons/": "/vendor/three/examples/jsm/" } }
+</script>
+</head>
+<body>
+  <!-- 1080x1920 stage, scaled to fit the window. Open this in a Chrome window and capture it in TikTok LIVE Studio. -->
+  <div id="stage">
+    <canvas id="view"></canvas>
+    <div id="hud">
+      <div id="hud-top">
+        <div id="hud-round">ROUND 1</div>
+        <div id="hud-clean"><div id="hud-clean-fill"></div><span id="hud-clean-text">DIRT LEFT 100%</span></div>
+        <div id="hud-timer"></div>
+      </div>
+      <div id="hud-session"></div>
+      <div id="hud-big-wrap"><div id="hud-big-label">DIRT LEFT</div><div id="hud-big">100%</div></div>
+      <div id="banner"></div>
+    </div>
+    <div id="facecam"><div id="facecam-inner"></div><div id="facecam-label">GAZ CAM</div></div>
+    <div id="ai-tag">AI CHARACTER</div>
+  </div>
+  <script type="module" src="/js/game/main.js"></script>
+</body>
+</html>

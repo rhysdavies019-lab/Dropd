@@ -1,0 +1,173 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Gaz the Gull's Pool: test panel</title>
+<link rel="stylesheet" href="/css/fonts.css">
+<style>
+  :root { --ink: #1b1b1f; --card: #fff; --bg: #e9eef2; --accent: #2b8fd6; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.4 system-ui, sans-serif; background: var(--bg); color: var(--ink); }
+  header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 18px; padding: 12px 20px; background: var(--ink); color: #fff; flex-wrap: wrap; }
+  header h1 { margin: 0; font: 28px 'Bangers', Impact, sans-serif; letter-spacing: 1.5px; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; background: #e53b3b; display: inline-block; margin-right: 6px; vertical-align: -1px; }
+  .dot.on { background: #4fcf62; }
+  .stat { font-variant-numeric: tabular-nums; opacity: .92; }
+  .stat b { color: #ffd21a; }
+  main { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; padding: 16px; }
+  section { background: var(--card); border: 3px solid var(--ink); border-radius: 14px; padding: 12px 14px 14px; box-shadow: 0 4px 0 var(--ink); }
+  section.later { opacity: .55; }
+  h2 { margin: 0 0 8px; font: 22px 'Bangers', Impact, sans-serif; letter-spacing: 1px; }
+  h2 small { font: 12px system-ui; opacity: .7; letter-spacing: 0; margin-left: 6px; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; align-items: center; }
+  .lbl { font-size: 12px; text-transform: uppercase; letter-spacing: .5px; opacity: .65; width: 100%; margin-top: 4px; }
+  button { font: 600 14px system-ui; padding: 7px 11px; border-radius: 9px; border: 2px solid var(--ink); background: #fff; cursor: pointer; box-shadow: 0 2px 0 var(--ink); }
+  button:hover { background: #fff6cc; }
+  button:active { transform: translateY(2px); box-shadow: none; }
+  button.chaos { background: #ffe1e1; } button.gaz { background: #dff1ff; } button.go { background: #e3f9dc; }
+  button:disabled { cursor: not-allowed; background: #eee; }
+  input[type=range] { width: 170px; }
+  select { font: 14px system-ui; padding: 5px; border-radius: 8px; border: 2px solid var(--ink); }
+  #log { height: 220px; overflow: auto; font: 12px/1.5 ui-monospace, monospace; background: #111; color: #cfe; border-radius: 8px; padding: 8px; }
+  .note { font-size: 12px; opacity: .7; margin: 4px 0 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>GAZ THE GULL'S POOL · TEST PANEL</h1>
+  <span class="stat"><span class="dot" id="srv"></span>server</span>
+  <span class="stat"><span class="dot" id="gamedot"></span>game window <span id="games"></span></span>
+  <span class="stat" title="TikTok LIVE connection (Phase 3)"><span class="dot" id="tiktok"></span>TikTok</span>
+  <span class="stat">round <b id="s-round">-</b></span>
+  <span class="stat">clean <b id="s-pct">-</b></span>
+  <span class="stat">time <b id="s-time">-</b></span>
+  <span class="stat">won <b id="s-won">-</b></span>
+  <span class="stat">mopped <b id="s-area">-</b></span>
+  <span class="stat">rubbish left <b id="s-loose">-</b></span>
+  <span class="stat">Gaz <b id="s-state">-</b></span>
+  <span class="stat">fps <b id="s-fps">-</b></span>
+</header>
+<main>
+  <section>
+    <h2>Mess <small>paint onto the floor</small></h2>
+    <div class="row"><label><input type="checkbox" id="near" checked> drop it near Gaz</label></div>
+    <div class="lbl">floor mess</div>
+    <div class="row" id="mess"></div>
+    <div class="lbl">rubbish to push into a bin</div>
+    <div class="row" id="objects"></div>
+  </section>
+
+  <section>
+    <h2>Round</h2>
+    <div class="row">
+      <button class="go" data-cmd='{"cmd":"round","action":"win"}'>Win round now</button>
+      <button data-cmd='{"cmd":"round","action":"new"}'>New round</button>
+      <button data-cmd='{"cmd":"round","action":"restart"}'>Restart session</button>
+    </div>
+    <div class="row">
+      <button data-cmd='{"cmd":"round","action":"clear"}'>Clear all floor dirt</button>
+      <button class="chaos" data-cmd='{"cmd":"round","action":"dirty"}'>Dirty everything</button>
+    </div>
+    <div class="lbl">game speed (testing only)</div>
+    <div class="row"><input type="range" id="speed" min="1" max="8" step="1" value="1"> <span id="speed-v">1x</span></div>
+  </section>
+
+  <section>
+    <h2>Gaz (first person)</h2>
+    <div class="row">
+      <button class="go" data-cmd='{"cmd":"mode","mode":"play"}'>Mopping</button>
+      <button data-cmd='{"cmd":"mode","mode":"pause"}'>Stop &amp; idle</button>
+      <button data-cmd='{"cmd":"mode","mode":"slow"}'>Reading chat (slow)</button>
+      <button data-cmd='{"cmd":"look"}'>Look at something random</button>
+    </div>
+    <div class="lbl">skill (0 = sloppy, 1 = pro)</div>
+    <div class="row"><input type="range" id="skill" min="0" max="1" step="0.05" value="0.6"> <span id="skill-v">0.6</span></div>
+    <div class="lbl">camera</div>
+    <div class="row">
+      <button data-cmd='{"cmd":"view","view":"fp"}'>Gaz's eyes</button>
+      <button data-cmd='{"cmd":"view","view":"overview"}'>Overview (debug)</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Gaz cam <small>desk-cam reactions</small></h2>
+    <div class="row" id="states"></div>
+    <div class="lbl">mood</div>
+    <div class="row">
+      <button class="gaz" data-cmd='{"target":"gaz","mood":"calm"}'>calm</button>
+      <button class="gaz" data-cmd='{"target":"gaz","mood":"stressed"}'>stressed</button>
+      <button class="gaz" data-cmd='{"target":"gaz","mood":"chaos"}'>chaos</button>
+    </div>
+  </section>
+
+  <section class="later">
+    <h2>Gifts <small>Phase 2</small></h2>
+    <div class="lbl">Team Chaos</div>
+    <div class="row"><button disabled>small</button><button disabled>medium</button><button disabled>big</button><button disabled>huge</button></div>
+    <div class="lbl">Team Gaz</div>
+    <div class="row"><button disabled>small</button><button disabled>medium</button><button disabled>big</button><button disabled>huge</button></div>
+    <div class="lbl">combo</div>
+    <div class="row"><button disabled>x5 combo</button><button disabled>x20 combo</button></div>
+    <p class="note">Gift effects are wired in Phase 2.</p>
+  </section>
+
+  <section class="later">
+    <h2>Viewers <small>Phase 2 to 4</small></h2>
+    <div class="row"><button disabled>follow</button><button disabled>100 likes</button><button disabled>share</button></div>
+    <div class="row"><button disabled>chat: nice one</button><button disabled>chat: spam</button><button disabled>chat: question</button></div>
+    <p class="note">Follows, likes and chat arrive in Phase 2; Gaz talks back in Phase 4.</p>
+  </section>
+
+  <section style="grid-column: 1 / -1">
+    <h2>Log</h2>
+    <div id="log"></div>
+  </section>
+</main>
+
+<script type="module">
+import { connect } from '/js/link.js';
+import { STATE_NAMES } from '/js/gaz-rig.js';
+const $ = (id) => document.getElementById(id);
+
+const MESS = ['mud', 'slime', 'footprints', 'drink', 'crumbs', 'seaweed'];
+const OBJECTS = ['can', 'duck', 'boot', 'cone'];
+const btn = (label, cls, cmd) => { const b = document.createElement('button'); b.textContent = label; if (cls) b.className = cls; b.dataset.cmd = JSON.stringify(cmd); return b; };
+for (const m of MESS) $('mess').append(btn(m, 'chaos', { cmd: 'mess', kind: m }));
+for (const o of OBJECTS) $('objects').append(btn(o, 'chaos', { cmd: 'mess', kind: o }));
+for (const s of STATE_NAMES) $('states').append(btn(s.replace('_', ' '), 'gaz', { target: 'gaz', state: s }));
+
+const link = connect('panel', (msg) => {
+  if (msg.type === '_open') $('srv').classList.add('on');
+  if (msg.type === '_close') { $('srv').classList.remove('on'); $('gamedot').classList.remove('on'); }
+  if (msg.type === 'clients') { $('gamedot').classList.toggle('on', msg.games > 0); $('games').textContent = msg.games > 1 ? `(${msg.games})` : ''; }
+  if (msg.type === 'status') {
+    $('s-round').textContent = msg.round; $('s-pct').textContent = `${msg.pct}%`;
+    $('s-time').textContent = `${Math.floor(msg.roundTime / 60)}:${String(msg.roundTime % 60).padStart(2, '0')}`;
+    $('s-won').textContent = msg.roundsWon; $('s-area').textContent = `${msg.area} m²`;
+    $('s-loose').textContent = msg.loose; $('s-state').textContent = `${msg.state}${msg.mode !== 'play' ? ` (${msg.mode})` : ''}`;
+    $('s-fps').textContent = msg.fps;
+    if (document.activeElement !== $('skill')) { $('skill').value = msg.skill; $('skill-v').textContent = msg.skill; }
+  }
+  if (msg.type === 'log') addLog(msg.text);
+  if (msg.type === 'tiktok') $('tiktok').classList.toggle('on', !!msg.connected);
+});
+
+function addLog(text) {
+  const d = document.createElement('div');
+  d.textContent = `${new Date().toLocaleTimeString()}  ${text}`;
+  $('log').prepend(d);
+  while ($('log').children.length > 200) $('log').lastChild.remove();
+}
+
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-cmd]');
+  if (!b) return;
+  const cmd = { type: 'cmd', ...JSON.parse(b.dataset.cmd) };
+  if (cmd.cmd === 'mess' && $('near').checked) cmd.where = 'near';
+  link.send(cmd);
+});
+$('skill').oninput = (e) => { $('skill-v').textContent = e.target.value; link.send({ type: 'cmd', cmd: 'skill', value: e.target.value }); };
+$('speed').oninput = (e) => { $('speed-v').textContent = `${e.target.value}x`; link.send({ type: 'cmd', cmd: 'speed', value: e.target.value }); };
+</script>
+</body>
+</html>

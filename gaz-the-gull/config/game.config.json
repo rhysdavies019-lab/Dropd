@@ -1,0 +1,148 @@
+{
+  "_help": "All tuning for Gaz the Gull's Pool. The server reloads this file when you save it; refresh the game window for map/graphics changes.",
+  "server": {
+    "port": 3737
+  },
+  "graphics": {
+    "_help": "pixelRatio < 1 renders fewer pixels (faster). outlines = cartoon ink lines (costs a little GPU).",
+    "pixelRatio": 1,
+    "outlines": true,
+    "fov": 72,
+    "dirtTextureSize": 1536
+  },
+  "facecam": {
+    "_help": "Gaz at his desk. corner: top-left | top-right | bottom-left | bottom-right. widthPct of the 1080px screen. aiTag shows a small 'AI CHARACTER' badge.",
+    "show": true,
+    "corner": "bottom-right",
+    "widthPct": 30,
+    "margin": 24,
+    "aiTag": false
+  },
+  "maps": [
+    {
+      "name": "Sunset Leisure Centre",
+      "type": "indoor",
+      "floorLogo": "GAZ"
+    },
+    {
+      "name": "Rooftop Lido",
+      "type": "rooftop",
+      "floorLogo": "LIDO",
+      "poolWidth": 11,
+      "poolLength": 23
+    },
+    {
+      "name": "Palm Beach Lido",
+      "type": "beach",
+      "floorLogo": "SURF",
+      "poolWidth": 12,
+      "poolLength": 22,
+      "deepDepth": 2.8
+    }
+  ],
+  "map": {
+    "_help": "Default pool size in metres (each map in 'maps' can override any of these). Shallow end is at -length/2.",
+    "poolWidth": 12,
+    "poolLength": 24,
+    "shallowDepth": 1.1,
+    "deepDepth": 3.2,
+    "slopeStart": 0.42,
+    "slopeEnd": 0.62
+  },
+  "player": {
+    "_help": "skill 0..1: 0 = sloppy beginner, 1 = pro cleaner. Pairs are [at skill 0, at skill 1]. mopAdvance = how fast he creeps forward while mopping (biggest effect on how long a clean takes).",
+    "skill": 0.6,
+    "walkSpeed": [
+      1.5,
+      2.2
+    ],
+    "turnSpeed": [
+      1.8,
+      3.2
+    ],
+    "mopRadius": 0.62,
+    "mopStrength": [
+      2.8,
+      4.2
+    ],
+    "mopCoverage": [
+      0.55,
+      0.92
+    ],
+    "strokeRate": [
+      1.6,
+      2.2
+    ],
+    "giveUpPatchAfter": [
+      5,
+      8
+    ],
+    "goBackChance": [
+      0.35,
+      0.85
+    ],
+    "walkPastMessChance": [
+      0.3,
+      0.06
+    ],
+    "randomLookEvery": [
+      [
+        14,
+        26
+      ],
+      [
+        24,
+        45
+      ]
+    ],
+    "stareAtBigMessChance": 0.55,
+    "lookSmoothing": [
+      4,
+      7
+    ],
+    "headBob": 0.045,
+    "eyeHeight": 1.55,
+    "mopAdvance": [
+      0.75,
+      1.1
+    ]
+  },
+  "dirt": {
+    "_help": "How messy a fresh round is. Counts grow with the round number.",
+    "mud": [
+      6,
+      1
+    ],
+    "slime": [
+      3,
+      0.5
+    ],
+    "footprints": [
+      4,
+      0.6
+    ],
+    "drink": [
+      3,
+      0.4
+    ],
+    "crumbs": [
+      4,
+      0.6
+    ],
+    "seaweed": [
+      3,
+      0.5
+    ],
+    "objects": [
+      4,
+      0.5
+    ],
+    "maxScale": 2.2
+  },
+  "rounds": {
+    "_help": "winAtPct = how clean counts as done. After each clean the game moves on to the next map in 'maps'. roundSeconds 0 = no time limit.",
+    "winAtPct": 99,
+    "roundSeconds": 0,
+    "celebrateSeconds": 6
+  }
+}
