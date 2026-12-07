@@ -2,7 +2,7 @@
 // whose head sits on the floor in the world. The AI (agent.js) drives this; the rig makes it look physical:
 // smoothed looking, head bob, wing sway, a mop head that lags and drags.
 import * as THREE from 'three';
-import { toon } from './toon.js';
+import { toon, canvasTexture } from './toon.js';
 
 const lerp = (a, b, t) => a + (b - a) * t;
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
@@ -20,10 +20,10 @@ function makeWing(side) {
   const g = new THREE.Group();
   const white = toon({ color: 0xffffff, emissive: 0x5a5a62 }), cream = toon({ color: 0xf4f1ea, emissive: 0x4e4e56 }), grey = toon(0xb9c0c8), dark = toon(0x8e979f);
   const arm = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), white);
-  arm.scale.set(0.085, 0.065, 0.56); arm.position.z = 0.46; g.add(arm);
+  arm.scale.set(0.07, 0.055, 0.56); arm.position.z = 0.46; g.add(arm);
   // trailing feathers along the outer edge (scalloped silhouette)
   for (let i = 0; i < 6; i++) {
-    const f = feather(0.2 - i * 0.012, 0.055, i % 2 ? cream : white);
+    const f = feather(0.17 - i * 0.012, 0.045, i % 2 ? cream : white);
     f.position.set(side * (0.1 + i * 0.006), -0.02, 0.12 + i * 0.13);
     f.rotation.y = side * (0.55 - i * 0.04); g.add(f);
     const tip = feather(0.07, 0.05, i % 2 ? grey : dark);
@@ -32,7 +32,7 @@ function makeWing(side) {
   }
   // fluffy top edge
   for (let i = 0; i < 4; i++) {
-    const f = feather(0.12, 0.06, white);
+    const f = feather(0.1, 0.045, white);
     f.position.set(-side * 0.07, 0.04, 0.25 + i * 0.17); f.rotation.y = -side * 0.4; g.add(f);
   }
   // feather "fingers" wrapped round the handle at the tip
@@ -48,33 +48,55 @@ function makeWing(side) {
   return g;
 }
 
-// a big fluffy cotton mop: chrome clamp, a mass of thick looped strands splayed on the floor
-const MOP_CLEAN = [new THREE.Color(0xfbf8ee), new THREE.Color(0xeee7d4), new THREE.Color(0xdcd3bb)];
-const MOP_DIRTY = [new THREE.Color(0xb3a27a), new THREE.Color(0x9c8c64), new THREE.Color(0x857652)];
-function makeMopHead() {
+// a rotary floor scrubber: spinning brush deck with a vented motor cover, a ring of soapy foam,
+// and a pole up to a T-bar that Gaz holds in both wings
+function makeScrubber() {
   const g = new THREE.Group();
-  const chrome = toon(0xd9dee4);
-  const clamp = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 0.16, 12), chrome); clamp.position.y = 0.24; g.add(clamp);
-  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.022, 8, 16), toon(0xe53b3b)); collar.rotation.x = Math.PI / 2; collar.position.y = 0.17; g.add(collar);
-  const mats = [0, 1, 2].map((i) => new THREE.MeshToonMaterial({ color: MOP_CLEAN[i].clone(), emissive: 0x2a2a2e, gradientMap: toon(0xffffff).gradientMap }));
-  for (const m of mats) m.userData.outlineParameters = { visible: true, thickness: 0.003, color: [0.08, 0.08, 0.1] };
-  const puff = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 8), mats[0]); puff.scale.set(1, 0.6, 1); puff.position.y = 0.12; g.add(puff);
-  const strands = [];
-  const ring = (n, len, tilt, rad, y) => {
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2 + Math.random() * 0.2;
-      const geo = new THREE.CapsuleGeometry(0.052, len, 3, 6); geo.translate(0, -len / 2 - 0.02, 0);
-      const st = new THREE.Mesh(geo, mats[i % 3]);
-      const pivot = new THREE.Group(); pivot.position.set(Math.sin(a) * rad, y, Math.cos(a) * rad); pivot.rotation.y = a;
-      st.rotation.x = -(tilt + (Math.random() - 0.5) * 0.25);
-      st.userData.base = st.rotation.x; st.userData.dir = [Math.sin(a), Math.cos(a)];
-      pivot.add(st); g.add(pivot); strands.push(st);
-    }
-  };
-  ring(24, 0.3, 1.36, 0.08, 0.1);      // the outer skirt lying on the floor
-  ring(16, 0.22, 1.0, 0.06, 0.14);     // fluffier middle
-  ring(8, 0.14, 0.5, 0.03, 0.17);      // top tuft
-  return { group: g, strands, mats };
+  const teal = toon(0x1d6b73), dark = toon(0x22313a), chrome = toon(0xd9dee4);
+  // spinning brush skirt underneath
+  const brushTex = canvasTexture(256, 32, (c, w, h) => {
+    c.fillStyle = '#2b2f33'; c.fillRect(0, 0, w, h);
+    for (let x = 0; x < w; x += 4) { c.fillStyle = x % 8 ? '#4a5157' : '#1a1d20'; c.fillRect(x, 0, 2, h); }
+  }, { repeat: [4, 1] });
+  const brush = new THREE.Mesh(new THREE.CylinderGeometry(0.47, 0.49, 0.06, 32), toon({ map: brushTex }));
+  brush.position.y = 0.03; g.add(brush);
+  // the deck
+  const deck = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.46, 0.1, 32), teal); deck.position.y = 0.1; g.add(deck);
+  const bumper = new THREE.Mesh(new THREE.TorusGeometry(0.455, 0.028, 8, 40), dark); bumper.rotation.x = Math.PI / 2; bumper.position.y = 0.12; g.add(bumper);
+  // vented motor cover on top
+  const ventTex = canvasTexture(256, 256, (c) => {
+    c.fillStyle = '#b9925e'; c.beginPath(); c.arc(128, 128, 128, 0, 7); c.fill();
+    c.strokeStyle = '#3a2a18'; c.lineWidth = 7;
+    for (let r = 26; r < 122; r += 16) for (let k = 0; k < 6; k++) { c.beginPath(); c.arc(128, 128, r, k * 1.047 + 0.12, k * 1.047 + 0.92); c.stroke(); }
+    c.fillStyle = '#3a2a18'; c.beginPath(); c.arc(128, 128, 14, 0, 7); c.fill();
+  });
+  const cover = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.1, 28), toon(0xb9925e)); cover.position.y = 0.2; g.add(cover);
+  const vent = new THREE.Mesh(new THREE.CircleGeometry(0.24, 28), toon({ map: ventTex, outline: false })); vent.rotation.x = -Math.PI / 2; vent.position.y = 0.251; g.add(vent);
+  // little solution tank + pole yoke at the back
+  const tank = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.16, 0.12), toon(0xf2efe6)); tank.position.set(0.14, 0.24, -0.3); g.add(tank);
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.03, 10), toon(0xe53b3b)); cap.position.set(0.14, 0.335, -0.3); g.add(cap);
+  for (const sx of [-1, 1]) { const arm = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, 0.22), chrome); arm.position.set(sx * 0.07, 0.24, -0.32); arm.rotation.x = -0.5; g.add(arm); }
+  // foam ring round the edge
+  const foamMat = toon({ color: 0xf4f7f8, emissive: 0x2a2a30, outline: false });
+  const foam = [];
+  for (let i = 0; i < 26; i++) {
+    const a = (i / 26) * Math.PI * 2;
+    const f = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), foamMat);
+    f.position.set(Math.sin(a) * 0.5, 0.03, Math.cos(a) * 0.5);
+    f.userData.a = a; f.userData.ph = Math.random() * 6; f.userData.s = 0.7 + Math.random() * 0.8;
+    g.add(f); foam.push(f);
+  }
+  return { group: g, brush, foam };
+}
+
+function makeTBar() {
+  const g = new THREE.Group();
+  const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.44, 10), toon(0xc9ced4)); bar.rotation.z = Math.PI / 2; g.add(bar);
+  for (const sx of [-1, 1]) {
+    const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.12, 10), toon(0x22313a)); grip.rotation.z = Math.PI / 2; grip.position.x = sx * 0.17; g.add(grip);
+  }
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.06, 10), toon(0xc9ced4)); g.add(hub);
+  return g;
 }
 
 export class Player {
@@ -95,23 +117,28 @@ export class Player {
     this.lookPoint = null;                                // world point to look at, or null
 
     // mop
-    this.mop = { lateral: 0, reach: 1.25, down: true, scale: 1 };
+    this.mop = { lateral: 0, reach: 1.75, down: true, scale: 1 };
     this.head = v().set(0, 0, 1.25);
     this.headPrev = this.head.clone();
     this.headVel = v();
-    this.handle = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 1, 10), toon(0xb07a43));
+    this.handle = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.022, 1, 10), toon(0xc9ced4));   // the scrubber's pole
     this.handle.geometry.translate(0, 0.5, 0);
     scene.add(this.handle);
-    const mh = makeMopHead();
-    this.mopHead = mh.group; this.strands = mh.strands; this.mopMats = mh.mats;
-    this.mopDirt = 0;                                      // strands go brown as he mops, then wring out
+    const sc = makeScrubber();
+    this.mopHead = sc.group; this.brush = sc.brush; this.foam = sc.foam;
+    this.mopDirt = 0;
+    this.spin = 0;                                         // brush speed, spins up when it touches the floor
+    this.mopHead.traverse((c) => { if (c.isMesh) c.castShadow = true; });
+    this.handle.castShadow = true;
     scene.add(this.mopHead);
+    this.tbar = makeTBar();
+    this.camera.add(this.tbar);
 
     // wings live in camera space
     this.wings = [makeWing(-1), makeWing(1)];
     for (const w of this.wings) this.camera.add(w);
-    this.shoulders = [v().set(-0.3, -0.5, -0.2), v().set(0.32, -0.52, -0.24)];
-    this.grip = v().set(0.05, -0.2, -0.46);               // where the upper wing holds the handle (camera space)
+    this.shoulders = [v().set(-0.3, -0.56, -0.22), v().set(0.3, -0.56, -0.22)];
+    this.grip = v().set(0, -0.3, -0.56);               // where the upper wing holds the handle (camera space)
 
     // extra camera motion for reactions (Phase 2+): offsets added on top of everything
     this.fx = { pitch: 0, roll: 0, y: 0, shake: 0, yaw: 0 };
@@ -179,45 +206,43 @@ export class Player {
     this.head.y = W.floorY(this.head.x, this.head.z) + lift;
     this.headVel.subVectors(this.head, this.headPrev).divideScalar(Math.max(dt, 1e-4));
 
-    // handle from the head up to the upper wing's grip
-    const grip = cam.localToWorld(this.grip.clone().add(v().set(Math.sin(this.t * 1.3) * 0.006, Math.sin(this.t * 1.1) * 0.006, 0)));
-    const top = v().copy(this.head).add(v().set(0, 0.17, 0));
+    // T-bar in both wings; it rocks a little as he swings the machine side to side
+    const lean = Math.max(-0.35, Math.min(0.35, -this.mop.lateral * 0.35));
+    const gripL = this.grip.clone().add(v().set(Math.sin(this.t * 1.3) * 0.005 + lean * 0.05, Math.sin(this.t * 1.1) * 0.005, 0));
+    this.tbar.position.copy(gripL);
+    this.tbar.rotation.set(0.15, lean * 0.6, lean * 0.5);
+    this.tbar.updateMatrixWorld(true);
+    const grip = this.tbar.localToWorld(v());
+    // pole from the machine up to the T-bar
+    const top = v().copy(this.head).add(v().set(0, 0.24, 0)).addScaledVector(v().set(-Math.sin(this.yaw), 0, -Math.cos(this.yaw)), 0.3);
     const dir = v().subVectors(grip, top), len = dir.length();
     dir.normalize();
     this.handle.position.copy(top);
     this.handle.quaternion.setFromUnitVectors(v().set(0, 1, 0), dir);
-    this.handle.scale.set(1, len + 0.3, 1);          // runs on past the grip, out of shot
+    this.handle.scale.set(1, len, 1);
 
-    // head block turns so its width is across the handle
-    const yawHead = Math.atan2(dir.x, dir.z);
+    // the machine faces along the pole; brush spins, foam churns while it's on the floor
+    const yawHead = Math.atan2(dir.x, dir.z) + Math.PI;
     this.mopHead.position.copy(this.head);
     this.mopHead.rotation.set(0, yawHead, 0);
     this.mopHead.scale.setScalar(this.mop.scale);
-    // strands drag behind the motion and flop about
-    const lv = this.headVel;
-    for (const st of this.strands) {
-      const [dx, dz] = st.userData.dir;
-      const c = Math.cos(yawHead), sn = Math.sin(yawHead);
-      const wx = dx * c + dz * sn, wz = -dx * sn + dz * c;            // strand direction in the world
-      const lead = Math.max(-1, Math.min(1, (lv.x * wx + lv.z * wz) * 0.35));
-      st.rotation.x = st.userData.base + lead * 0.35 + Math.sin(this.t * 9 + dx * 5) * 0.02 * Math.min(1, lv.length());
+    this.spin = damp(this.spin, this.mop.down ? 1 : 0.25, 3, dt);
+    this.brush.rotation.y += dt * 28 * this.spin;
+    this.mopHead.position.y += Math.sin(this.t * 60) * 0.003 * this.spin;   // motor judder
+    for (const f of this.foam) {
+      const k = this.spin * f.userData.s * (0.75 + 0.35 * Math.sin(this.t * 7 + f.userData.ph));
+      f.scale.set(k * 1.3, k * 0.7, k * 1.3);
+      f.visible = this.mop.down;
     }
-    this.mopDirt = Math.max(0, this.mopDirt - dt * 0.04);
-    for (let i = 0; i < 3; i++) this.mopMats[i].color.copy(MOP_CLEAN[i]).lerp(MOP_DIRTY[i], Math.min(1, this.mopDirt));
 
-    // ---------------------------------------------------------- wings grab the handle
-    const lowerGripW = v().copy(top).addScaledVector(dir, len * 0.58);
-    const grips = [cam.worldToLocal(lowerGripW.clone()), this.grip.clone()];
-    // left wing takes the lower grip if the handle leans left, so the arms never cross
-    const leftLower = grips[0].x < grips[1].x;
-    const targets = leftLower ? [grips[0], grips[1]] : [grips[1], grips[0]];
+    // ---------------------------------------------------------- wings hold the two ends of the T-bar
+    const ends = [this.tbar.localToWorld(v().set(-0.17, 0, 0)), this.tbar.localToWorld(v().set(0.17, 0, 0))];
     for (let i = 0; i < 2; i++) {
       const w = this.wings[i], sh = this.shoulders[i].clone();
       sh.y += Math.sin(this.bobPhase + i) * 0.015 * moving + Math.sin(this.t * 1.6 + i) * 0.008;
       w.position.copy(sh);
-      w.lookAt(cam.localToWorld(targets[i].clone()));   // lookAt takes a world point (+z faces it)
-      const d = sh.distanceTo(targets[i]);
-      w.scale.set(1, 1, d);
+      w.lookAt(ends[i]);
+      w.scale.set(1, 1, sh.distanceTo(cam.worldToLocal(ends[i].clone())));
     }
   }
 }

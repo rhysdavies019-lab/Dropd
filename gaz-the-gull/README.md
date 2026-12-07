@@ -42,8 +42,8 @@ Click once inside the game window to turn sound on. TikTok LIVE Studio and OBS a
   - a lifeguard chair, a vending machine and a changing-room corridor.
 - **Each map starts 100% dirty.** Grime covers the whole floor, with mud, slime, footprints, spilled drinks, crumbs and seaweed on top.
 - **Cans, rubber ducks, a boot and a traffic cone** get shoved into the bins with the mop.
-- **The mop wipes the grime away where its head passes.** It leaves streaks, a wet shine, soap bubbles and sparkles as patches come clean. The cotton mop slowly goes brown.
-- **A big "DIRT LEFT" countdown** (100% → 0%) and a dirt bar. When it hits 0 you get a celebration and confetti, then he moves on to the next map.
+- **Gaz drives a rotary floor scrubber** with a T-bar handle. The spinning brush cleans round paths with foamy edges and a wet shine, with soap bubbles and sparkles as patches come clean.
+- **A big "DIRT LEFT" countdown** (100% → 0%) in the middle of the screen, with a "+x%" pop when mess is added. When it hits 0 you get a celebration and confetti, then he moves on to the next map.
 - **Gaz plays like a person:**
   - walks to a dirty patch and mops with back-and-forth strokes;
   - misses bits and goes back;
@@ -51,7 +51,8 @@ Click once inside the game window to turn sound on. TikTok LIVE Studio and OBS a
   - stops to stare at big messes;
   - glances at random things in the room.
 - **Session counters:** rounds won, m² mopped and items binned.
-- **A full clean takes about 9–10 minutes** with no gifts.
+- **A full clean takes about 8–10 minutes** with no gifts.
+- **Graphics:** toon shading and ink outlines, long sunset shadows, soft bloom, a warm colour grade with a vignette, light shafts with drifting dust, a slowly turning sky and a shimmering sea.
 
 ## Test panel
 
@@ -70,8 +71,7 @@ Everything is in `config/game.config.json`. The server reloads it when you save.
 - `player.mopAdvance`: has the biggest effect on how long a clean takes.
 - `dirt`: how much mess and rubbish each round adds.
 - `rounds.winAtPct`: how clean counts as done.
-- `graphics.pixelRatio`: drop it to 0.75 if your PC struggles.
-- `graphics.outlines`: turn cartoon outlines off for extra speed.
+- `graphics`: bloom glow, sunset shadows, colour grade, anti-aliasing (`msaa`) and outlines. If your PC struggles, turn them off in that order, or drop `pixelRatio` to 0.75.
 - `facecam`: Gaz cam corner and size; `aiTag` shows or hides the "AI CHARACTER" badge.
 
 ## Keys

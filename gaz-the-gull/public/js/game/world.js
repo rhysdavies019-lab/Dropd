@@ -54,7 +54,9 @@ function skyDome(add, opts = {}) {
   const m = new THREE.Mesh(new THREE.SphereGeometry(240, 32, 16), new THREE.MeshBasicMaterial({ map: sunsetSky(opts), side: THREE.BackSide, fog: false }));
   m.material.userData.outlineParameters = { visible: false };
   m.rotation.y = opts.rotY || 0;
+  m.userData.dynamic = true;
   add(m);
+  add.tick?.((dt) => { m.rotation.y += dt * 0.004; });
 }
 
 export function buildWorld(scene, cfg, mapDef = {}) {
@@ -72,15 +74,24 @@ export function buildWorld(scene, cfg, mapDef = {}) {
   };
 
   const world = new THREE.Group();
+  world.userData.tickers = [];
   scene.add(world);
   const add = (...o) => world.add(...o);
+  add.tick = (f) => world.userData.tickers.push(f);
 
   // ---------------------------------------------------------------- lighting
   scene.background = new THREE.Color(T.background);
   scene.fog = T.fog ? new THREE.Fog(...T.fog) : null;
   const lights = new THREE.Group();
   lights.add(new THREE.HemisphereLight(...T.hemi));
-  const sun = new THREE.DirectionalLight(T.sun[0], T.sun[1]); sun.position.set(...T.sun[2]); lights.add(sun);
+  const sun = new THREE.DirectionalLight(T.sun[0], T.sun[1]);
+  // long, low sunset shadows over the pool
+  sun.position.set(...T.sun[2]).normalize().multiplyScalar(45);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 110 });
+  sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
+  lights.add(sun, sun.target);
   lights.add(new THREE.AmbientLight(...T.ambient));
   scene.add(lights);
 
@@ -183,7 +194,9 @@ export function buildWorld(scene, cfg, mapDef = {}) {
   else if (M.type === 'beach') beach(add, { DX, DZ0, DZ1, pois, POOL });
   else indoorHall(add, { DX, DZ0, DZ1, pois });
 
+  const tickers = world.userData.tickers || [];
   return {
+    tick(dt, cam) { for (const f of tickers) f(dt, cam); },
     group: world, lights, floorY, floorGeo, name: M.name || 'Pool',
     pool: { x0, x1, z0, z1, W, L },
     steps, pois,
@@ -196,6 +209,28 @@ export function buildWorld(scene, cfg, mapDef = {}) {
 }
 
 // ============================================================================ pieces
+// warm specks drifting in the light
+function motes(add, x0, x1, z0, z1, y0, y1, n = 260) {
+  const pos = new Float32Array(n * 3), vel = [];
+  for (let i = 0; i < n; i++) { pos.set([rnd(x0, x1), rnd(y0, y1), rnd(z0, z1)], i * 3); vel.push([rnd(-0.05, 0.05), rnd(-0.02, 0.04), rnd(-0.05, 0.05)]); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const tex = canvasTexture(32, 32, (g) => { const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,230,180,1)'); gr.addColorStop(1, 'rgba(255,200,140,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32); });
+  const mat = new THREE.PointsMaterial({ map: tex, size: 0.07, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.8 });
+  mat.userData.outlineParameters = { visible: false };
+  const pts = new THREE.Points(geo, mat); pts.userData.dynamic = true; pts.frustumCulled = false;
+  add(pts);
+  let t = 0;
+  add.tick((dt) => {
+    t += dt;
+    for (let i = 0; i < n; i++) {
+      const v = vel[i];
+      pos[i * 3] += (v[0] + Math.sin(t * 0.3 + i) * 0.02) * dt; pos[i * 3 + 1] += v[1] * dt; pos[i * 3 + 2] += v[2] * dt;
+      if (pos[i * 3 + 1] > y1) pos[i * 3 + 1] = y0;
+      if (pos[i * 3 + 1] < y0) pos[i * 3 + 1] = y1;
+    }
+    geo.attributes.position.needsUpdate = true;
+  });
+}
 // ground just under the deck, with a hole where the pool is
 function slabAround(add, mat, X, Z0, Z1, p, y = -0.5, t = 0.4) {
   add(box(X * 2, t, p.z0 - Z0, mat, 0, y, (Z0 + p.z0) / 2));
@@ -312,6 +347,7 @@ function indoorHall(add, { DX, DZ0, DZ1, pois }) {
     g.strokeStyle = '#1b1b1f'; g.lineWidth = 10; g.beginPath(); g.moveTo(128, 128); g.lineTo(60, 128); g.moveTo(128, 128); g.lineTo(150, 60); g.stroke();
   }) }));
   clock.position.set(0, 6.5, DZ1 - 0.02); clock.rotation.y = Math.PI; add(clock);
+  motes(add, -DX + 1, DX - 2, DZ0 + 2, DZ1 - 2, 0.5, 8);
   pois.push(new THREE.Vector3(0, 6.5, DZ1), new THREE.Vector3(-DX - 1, 5, 2), new THREE.Vector3(-DX - 1, 4, -8));
 }
 
@@ -362,7 +398,8 @@ function beach(add, { DX, DZ0, DZ1, pois, POOL }) {
     for (let i = 0; i < 180; i++) { const y = 512 - Math.pow(Math.random(), 1.6) * 512, w = (y / 512) * 60 + 10; g.fillStyle = `rgba(255,230,160,${0.3 + Math.random() * 0.5})`; g.fillRect(256 - w * (Math.random() * 1.4 - 0.2), y, w, 2); }
   });
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(600, 300), flat({ map: seaTex }));
-  sea.rotation.x = -Math.PI / 2; sea.position.set(0, -0.3, DZ1 + 172); add(sea);
+  sea.rotation.x = -Math.PI / 2; sea.position.set(0, -0.3, DZ1 + 172); sea.userData.dynamic = true; add(sea);
+  seaTex.wrapS = THREE.RepeatWrapping; add.tick((dt) => { seaTex.offset.x += dt * 0.004; });
   add(box(DX * 2 + 10, 0.8, 0.5, toon(0xffffff), 0, 0.1, DZ1 + 6));
   for (let i = -10; i <= 10; i++) add(box(0.06, 0.9, 0.06, toon(0x2bb5a8), i * (DX + 5) / 10, 0.9, DZ1 + 6));
   add(box(DX * 2 + 10, 0.08, 0.08, toon(0x2bb5a8), 0, 1.35, DZ1 + 6));

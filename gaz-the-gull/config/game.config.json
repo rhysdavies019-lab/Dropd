@@ -4,11 +4,18 @@
     "port": 3737
   },
   "graphics": {
-    "_help": "pixelRatio < 1 renders fewer pixels (faster). outlines = cartoon ink lines (costs a little GPU).",
+    "_help": "Turn things off here if your PC struggles (in this order: bloom, shadows, msaa, outlines), or lower pixelRatio to 0.75. post:false skips all post-processing.",
     "pixelRatio": 1,
     "outlines": true,
     "fov": 72,
-    "dirtTextureSize": 1536
+    "dirtTextureSize": 1536,
+    "post": true,
+    "bloom": true,
+    "bloomStrength": 0.32,
+    "bloomThreshold": 0.97,
+    "grade": true,
+    "shadows": true,
+    "msaa": 4
   },
   "facecam": {
     "_help": "Gaz at his desk. corner: top-left | top-right | bottom-left | bottom-right. widthPct of the 1080px screen. aiTag shows a small 'AI CHARACTER' badge.",

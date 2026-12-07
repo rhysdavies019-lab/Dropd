@@ -77,7 +77,7 @@ export class DirtMap {
   // a film of grime over the WHOLE floor: the pool starts 100% dirty
   grime(tint = {}) {
     const g = this.g, w = this.cw, h = this.ch, ppm = this.ppm;
-    const base = tint.base || '#6c6443', dark = tint.dark || '#433d26', green = tint.green || '#5b6f38', light = tint.light || '#8f8259';
+    const base = tint.base || '#5f6b38', dark = tint.dark || '#3a3f22', green = tint.green || '#4f7a33', light = tint.light || '#97a356';
     g.save();
     g.globalCompositeOperation = 'source-over'; g.globalAlpha = 0.96;
     g.fillStyle = base; g.fillRect(0, 0, w, h);
@@ -100,7 +100,21 @@ export class DirtMap {
       const x = edge === 0 ? 0 : edge === 1 ? w : t * w, y = edge === 2 ? 0 : edge === 3 ? h : t * h;
       g.beginPath(); g.ellipse(x, y, rnd(0.4, 1.3) * ppm, rnd(0.4, 1.3) * ppm, 0, 0, 7); g.fill();
     }
+    // brown silt patches
+    for (let i = 0; i < 40; i++) {
+      g.fillStyle = Math.random() < 0.5 ? '#6e5634' : '#7d6a3e'; g.globalAlpha = rnd(0.35, 0.65);
+      g.beginPath(); g.ellipse(Math.random() * w, Math.random() * h, rnd(0.6, 2.2) * ppm, rnd(0.5, 1.6) * ppm, rnd(0, 3), 0, 7); g.fill();
+    }
     g.filter = 'none';
+    // wet sheen: thin pale squiggles where leftover water catches the light
+    g.lineCap = 'round';
+    for (let i = 0; i < 110; i++) {
+      let x = Math.random() * w, y = Math.random() * h, a = rnd(0, 6);
+      g.strokeStyle = 'rgba(235,245,225,1)'; g.globalAlpha = rnd(0.25, 0.6); g.lineWidth = rnd(1, 2.2);
+      g.beginPath(); g.moveTo(x, y);
+      for (let k = 0; k < 5; k++) { a += rnd(-1.2, 1.2); x += Math.cos(a) * ppm * 0.18; y += Math.sin(a) * ppm * 0.18; g.lineTo(x, y); }
+      g.stroke();
+    }
     // tide marks where puddles dried out
     g.lineWidth = Math.max(1.5, ppm * 0.04);
     for (let i = 0; i < 26; i++) {
@@ -161,26 +175,29 @@ export class DirtMap {
     const steps = Math.max(1, Math.ceil(d / (radius * 0.35)));
     g.save();
     g.globalCompositeOperation = 'destination-out';
+    // a rotary scrubber cleans a round footprint: solid in the middle, softer at the rim
+    const grad = g.createRadialGradient(0, 0, r * 0.55, 0, 0, r);
+    grad.addColorStop(0, 'rgba(0,0,0,1)'); grad.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = grad;
     for (let i = 1; i <= steps; i++) {
       const t = i / steps, x = ax + dx * t, z = az + dz * t;
-      const cx = this.px(x), cy = this.py(z);
-      g.setTransform(1, 0, 0, 1, cx, cy); g.rotate(angle);
-      // the head is a row of mop strands: each wipes a slightly different amount, so one pass leaves streaks
-      for (let k = -3; k <= 3; k++) {
-        g.globalAlpha = Math.min(1, strength * rnd(0.35, 0.8) * 0.6);
-        g.beginPath(); g.ellipse(k * r * 0.28, 0, r * 0.3, r * 0.45, 0, 0, Math.PI * 2); g.fill();
-      }
+      g.setTransform(1, 0, 0, 1, this.px(x), this.py(z));
+      g.globalAlpha = Math.min(1, strength * rnd(0.3, 0.6) * 0.5);
+      g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fill();
     }
     g.restore();
-    // wet shine left behind
+    // wet shine + a fringe of foam left along the edges of the clean path
     const wg = this.wg, k = 0.5;
+    const nx = d > 1e-4 ? -dz / d : Math.cos(angle), nz = d > 1e-4 ? dx / d : Math.sin(angle);
     wg.save();
     wg.lineCap = 'round';
-    wg.strokeStyle = 'rgba(225,248,255,0.22)'; wg.lineWidth = r * 2 * k;
+    wg.strokeStyle = 'rgba(225,248,255,0.11)'; wg.lineWidth = r * 1.8 * k;
     wg.beginPath(); wg.moveTo(this.px(ax) * k, this.py(az) * k); wg.lineTo(this.px(bx) * k, this.py(bz) * k); wg.stroke();
-    if (Math.random() < 0.25) {
-      wg.fillStyle = 'rgba(255,255,255,0.55)';
-      wg.beginPath(); wg.ellipse(this.px(bx) * k + rnd(-r, r) * k, this.py(bz) * k + rnd(-r, r) * k, rnd(2, 5), rnd(1, 2.5), rnd(0, 3), 0, 7); wg.fill();
+    wg.fillStyle = 'rgba(255,255,255,0.5)';
+    for (let i = 0; i < 3; i++) {
+      const side = Math.random() < 0.5 ? -1 : 1, off = radius * rnd(0.85, 1.05) * side;
+      const fx = bx + nx * off + rnd(-0.05, 0.05), fz = bz + nz * off + rnd(-0.05, 0.05);
+      wg.beginPath(); wg.arc(this.px(fx) * k, this.py(fz) * k, rnd(1, 3.2) * k * (this.ppm / 40), 0, 7); wg.fill();
     }
     wg.restore();
     this.dirty = true; this.wetActive = 3;

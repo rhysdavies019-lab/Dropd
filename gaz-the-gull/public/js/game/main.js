@@ -10,6 +10,7 @@ import { Agent } from './agent.js';
 import { Bubbles, Confetti } from './fx.js';
 import { Sfx } from './sfx.js';
 import { GazRig } from '../gaz-rig.js';
+import { Post } from './post.js';
 import { connect } from '../link.js';
 
 const params = new URLSearchParams(location.search);
@@ -34,6 +35,9 @@ renderer.setSize(1080, 1920, false);
 const outline = new OutlineEffect(renderer, { defaultThickness: 0.0035, defaultColor: [0.08, 0.08, 0.1] });
 
 const scene = new THREE.Scene();
+renderer.shadowMap.enabled = cfg.graphics.shadows !== false;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+const post = cfg.graphics.post === false ? null : new Post(renderer, scene, outline, cfg);
 
 const sfx = new Sfx(params.get('mute') === '1' ? 0 : 0.5);
 addEventListener('pointerdown', () => sfx.unlock());
@@ -62,6 +66,7 @@ function loadMap(i) {
   world = buildWorld(scene, cfg, MAPS[mapIndex]);
   mergeStatic(world.group);
   dirt = new DirtMap(world, cfg, world.floorGeo);
+  dirt.mesh.receiveShadow = true;
   scene.add(dirt.mesh, dirt.wetMesh);
   props = new Props(scene, world, (n) => sfx.play(n));
   dirt.blockers = props.bins.map((b) => ({ x: b.x, z: b.z, r: 0.5 }));
@@ -141,11 +146,12 @@ function winRound() {
   banner('POOL\nCLEAN!', (session.celebrateT - 0.5) * 1000);
   sfx.play('win');
   gaz?.run('celebrate');
+  flashT = 1;
   log(`round ${session.round} won`);
 }
 
 // ---------------------------------------------------------------- HUD
-let bannerTimer;
+let bannerTimer, flashT = 0;
 function banner(text, ms = 2000) {
   const b = $('banner');
   b.textContent = text; b.className = ''; void b.offsetWidth; b.className = 'show';
@@ -153,7 +159,12 @@ function banner(text, ms = 2000) {
   bannerTimer = setTimeout(() => { b.className = 'show hide'; }, ms);
 }
 const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-let shownLeft = 100;
+let shownLeft = 100, pendingPop = null, popBase = null;
+function counterPop(text, sub) {
+  const el = $('hud-pop');
+  el.innerHTML = `<b>${text}</b><span>${sub}</span>`;
+  el.className = ''; void el.offsetWidth; el.className = 'show';
+}
 function hud(pct, dt) {
   const left = 100 - pct;
   // the counter rolls down smoothly rather than jumping
@@ -178,7 +189,7 @@ let link;
 const logs = [];
 function log(text) { link?.send({ type: 'log', text }); }
 link = connect('game', (msg) => {
-  if (msg.type === 'config' && msg.config) { cfg = Object.assign(cfg, msg.config); agent.cfg = cfg; player.cfg = cfg; mountFacecam(); }
+  if (msg.type === 'config' && msg.config) { cfg = Object.assign(cfg, msg.config); agent.cfg = cfg; player.cfg = cfg; post?.apply(cfg); mountFacecam(); }
   if (msg.type === 'cmd') command(msg);
 });
 window.command = command;
@@ -195,6 +206,7 @@ function command(c) {
         props.spawn(c.kind, ox, oz, { drop: true }); session.objTotal++;
       } else dirt.paint(c.kind, x, z, c.scale || rnd(0.9, 1.4));
       sfx.play(OBJECT_KINDS.includes(c.kind) ? 'pop' : 'squelch');
+      pendingPop = c.sender || c.kind.toUpperCase();
       log(`+ ${c.kind}${c.where === 'near' ? ' (near Gaz)' : ''}`);
       break;
     }
@@ -232,7 +244,9 @@ function frame(now) {
   if (session.state === 'playing') gameTime.round += real * timeScale;
 
   dirt.update(real);
+  world.tick?.(real, player.camera);
   bubbles.update(real); sparkles.update(real); confetti.update(real);
+  if (post) { flashT = Math.max(0, flashT - real * 2.5); post.grade.uniforms.flash.value = flashT * 0.5; }
   measureT -= real;
   if (measureT <= 0) {
     measureT = 0.4;
@@ -247,7 +261,13 @@ function frame(now) {
         if (n === 1) sfx.play('ting');
       }
     }
+    if (pendingPop) { popBase = 100 - pct; }
     pct = cleanPct();
+    if (pendingPop && popBase != null) {
+      const added = (100 - pct) - popBase;
+      if (added > 0.05) counterPop(`+${added.toFixed(1)}%`, pendingPop);
+      pendingPop = null; popBase = null;
+    }
     // done when it's clean enough, or when only invisible specks are left that the AI can't find
     if (session.state === 'playing' && props.loose().length === 0 && (pct >= cfg.rounds.winAtPct || (agent.noDirt && pct > 95))) winRound();
   }
@@ -277,12 +297,12 @@ function step(dt) {
   const r = agent.applyMop(dt);
   if (r && r.moved > 0.004 && dirt.dirtAt(player.head.x, player.head.z, 0.4) > 0.01) {
     if (Math.random() < 0.6) bubbles.emit(player.head.x, player.head.y + 0.05, player.head.z, 1, 0.3);
-    player.mopDirt = Math.min(1, player.mopDirt + dt * 0.05);
   }
   props.update(dt);
 }
 
 function render(cam) {
+  if (post) return post.render(cam);
   if (cfg.graphics.outlines !== false) outline.render(scene, cam);
   else renderer.render(scene, cam);
 }
@@ -304,7 +324,9 @@ function mergeStatic(group) {
     const merged = mergeGeometries(list.map((l) => l.g));
     if (!merged) continue;
     for (const { o } of list) o.parent.remove(o);
-    group.add(new THREE.Mesh(merged, mat));
+    const m = new THREE.Mesh(merged, mat);
+    if (!mat.isMeshBasicMaterial) { m.castShadow = true; m.receiveShadow = true; }
+    group.add(m);
   }
   // drop now-empty groups
   const empty = [];

@@ -66,6 +66,7 @@ export class Props {
     const label = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.2), flat({ map: signTexture('BIN', { bg: '#ffffff', fg: '#2e8b57', w: 256, h: 100, size: 80 }) }));
     label.position.set(0, 0.7, 0.355); g.add(label);
     const y = this.world.floorY(x, z);
+    g.traverse((c) => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } });
     g.position.set(x, y, z);
     // face the middle of the pool
     g.rotation.y = Math.atan2(-x, -z * 0.2);
@@ -85,6 +86,7 @@ export class Props {
     const m = makeMesh(kind);
     m.mesh.rotation.y = rnd(0, Math.PI * 2);
     const o = { kind, ...m, x, z, vx: 0, vz: 0, y: drop ? 4 : 0, vy: 0, state: 'loose', t: 0, spin: 0 };
+    o.mesh.traverse((c) => { if (c.isMesh) c.castShadow = true; });
     this.scene.add(o.mesh);
     this.items.push(o);
     this.place(o);

@@ -24,7 +24,8 @@ export function toon(opts) {
   return m;
 }
 export function flat(opts) {
-  const m = new THREE.MeshBasicMaterial(opts);
+  // signs sit just under the bloom threshold so they don't glow like lamps
+  const m = new THREE.MeshBasicMaterial(opts.map && opts.color == null ? { color: 0xe0e0e0, ...opts } : opts);
   m.userData.outlineParameters = { visible: false };
   return m;
 }
