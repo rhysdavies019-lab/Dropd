@@ -4,7 +4,7 @@ A first-person 3D TikTok LIVE game. You see through the eyes of **Gaz the Gull**
 who mops out drained swimming pools at sunset, while his desk cam reacts in the corner.
 Viewers mess the pool up (Team Chaos) or help him (Team Gaz) with gifts.
 
-Built in phases. **Phase 1: maps and mopping. Phase 2 (this build): gifts, effects, reactions, teams.**
+Built in phases. **Phase 1: maps and mopping. Phase 2: gifts, effects, reactions, teams. Phase 3 (this build): the live TikTok connection.**
 
 ## Run it
 
@@ -108,6 +108,58 @@ Reactions come from a shuffle bag per team and tier, so the same one doesn't rep
 - `scroll`: a slow ticker;
 - `static`: the full list.
 
+## What Phase 3 adds: the live TikTok connection
+
+The server connects to your TikTok LIVE by username (`TIKTOK_USERNAME` in `.env`). It's **read-only**: it never sends anything to TikTok. It opens its own connection, so TikFinity keeps working alongside it.
+
+- **Two modes,** switched in the panel (saved in `config/tiktok.config.json`):
+  - **TEST** (the default): every real gift, follow, like, comment and share is shown in the panel's TikTok feed and written to the session log, but **the game is left alone**.
+  - **LIVE**: the same, and the events also go to the game.
+- **Gift names are matched** to `gifts.config.json`: exact names first, then ignoring capitals, spaces and punctuation. You can also add `"id": 5655` or `"aliases": ["..."]` to a gift.
+- **Unknown gifts** fall back to their coin value's tier (using `unmapped`). They're flagged orange in the feed and collected in `data/unknown-gifts.json`, with the name, coin value, gift id and how often they were sent, so you can add them.
+- **Gift streaks:** Gaz reacts as soon as a streak starts. The rest of the streak reaches the game in batches about every second, which builds a combo, and shows as one updating line in the feed.
+- **Auto-reconnect:**
+  - If the connection drops, it tries again after 5 s, then waits longer each time, up to 2 minutes.
+  - While you're not live, it checks every 30 s.
+  - It doesn't replay old messages after reconnecting.
+- **The connection status is shown in the panel only,** never in the game window or on stream:
+  - green: connected;
+  - amber: connecting or reconnecting;
+  - grey: waiting for you to go live;
+  - red: off.
+- **Session log:** one CSV per LIVE in `data/sessions/`, which opens in Excel or Google Sheets.
+  - Every event gets a row: time, type, sender, gift, count, coins and the running coin total for the session.
+  - Reconnecting during the same LIVE keeps writing to the same file.
+  - "new session log" in the panel starts a fresh one.
+- **Testing without going live:** `TIKTOK_SIMULATE=1` in `.env` replaces TikTok with pretend viewers, including streaks and an unknown gift. Add `TIKTOK_SIMULATE_DROP=20` to drop the connection every 20 s and watch it reconnect.
+
+## Streaming it with TikTok LIVE Studio
+
+1. **Start the server** (`npm start`) and check the panel's TikTok dot. It turns green once you're live, or grey while it waits for you.
+2. **Open the game window** by double-clicking `scripts/open-game-window.bat` (Windows) or `scripts/open-game-window.command` (macOS). This opens the game in its own Chrome window:
+   - **No tabs or address bar.**
+   - **1080x1920** if your screen is big enough.
+   - **Keeps running at full speed behind other windows.** Normal Chrome slows covered windows down.
+   - **Sound starts without a click.**
+   - **Uses a separate Chrome profile,** so your normal browser isn't affected.
+3. **In LIVE Studio,** choose the portrait (vertical) layout, then **Add source → Window capture** and pick the Chrome window titled "Gaz the Gull's Pool".
+4. **Fit it to the canvas.** Right-click the source → fit/stretch to screen (or drag the corners) so it fills the vertical canvas. The game is exactly 9:16, so nothing is cropped.
+5. **Resolution:**
+   - In LIVE Studio's settings, set the output to 1080x1920 (or 720x1280 if your upload is slow).
+   - The game always draws at 1080x1920 and scales to the window. A window smaller than 1080x1920 (on a 1080p screen it's about 608x1080) is captured at that smaller size and scaled up, which is slightly softer.
+   - For full sharpness: a monitor turned to portrait, a 1440p or 4K screen, or Windows display scaling at 100%.
+6. **Audio:**
+   - In LIVE Studio's audio settings, turn on desktop / system audio so the game's sounds (and Gaz's voice from Phase 4) go out.
+   - Turn off notification sounds and close music players, or they'll be on stream too.
+   - If your version has an audio option on the window source itself, use that instead, so only the game is heard.
+   - Keep your mic on its own channel.
+7. **Keep it running:**
+   - Don't minimise the game window. A covered window is fine, but a minimised one stops drawing on some PCs.
+   - Put the panel on another screen, or behind LIVE Studio.
+8. **Test first:**
+   - Do a short private or test LIVE with the panel in **TEST** mode and check the gifts, follows, likes and comments in the feed.
+   - Then switch to **LIVE** mode.
+
 ## Test panel
 
 - **Mess:** paint any mess type, or drop any rubbish ("near Gaz" puts it in front of him).
@@ -118,6 +170,7 @@ Reactions come from a shuffle bag per team and tier, so the same one doesn't rep
 - **Gifts:** every gift in `gifts.config.json`, plus x5 / x20 / x60 streaks and a "gift storm" (12 random gifts at once).
 - **Effects:** every effect for both teams and all tiers, triggered directly.
 - **Viewers:** follow, likes, share, preset chat messages and your own.
+- **TikTok LIVE:** the connection status dot, connect/disconnect, a username box, the TEST/LIVE switch, session totals and top gifters, and a live feed of every TikTok event (with filters). Lines marked "→ game" went to the game.
 - **Teams & wreckers:** live scores, the most wanted list, Gaz's mood, the queue and running effects, and a reset button.
 
 ## Tuning
@@ -143,6 +196,8 @@ Gifts are in `config/gifts.config.json`, which also reloads on save:
 - `teams`, `wreckers`, `labels`: the tug bar, the most wanted board and the WANTED poster, and the name labels and gift cards.
 - `giftList`: the gift list overlay (off by default).
 
+The TikTok connection is in `config/tiktok.config.json`: `mode` (test / live), `autoConnect`, the reconnect timings, which event types reach the game in live mode, and whether likes show in the panel feed.
+
 ## Keys
 
-Copy `.env.example` to `.env`. Phases 1 and 2 need no keys. TikTok, Claude and voice keys are used from Phase 3 and 4.
+Copy `.env.example` to `.env`. Phase 3 needs only your TikTok username (`TIKTOK_USERNAME`); `TIKTOK_SIGN_API_KEY` is optional. Claude and voice keys are used from Phase 4. `.env` is never committed.

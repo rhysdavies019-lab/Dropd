@@ -8,10 +8,13 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { WebSocketServer } from 'ws';
+import { TikTokLink } from './server/tiktok.js';
+import { SessionLog } from './server/session-log.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const CONFIG_PATH = path.join(here, 'config', 'game.config.json');
 const GIFTS_PATH = path.join(here, 'config', 'gifts.config.json');
+const TIKTOK_PATH = path.join(here, 'config', 'tiktok.config.json');
 
 function readJson(file, fallback) {
   try {
@@ -23,9 +26,11 @@ function readJson(file, fallback) {
 }
 const loadConfig = () => readJson(CONFIG_PATH, config);
 const loadGifts = () => readJson(GIFTS_PATH, gifts);
-let config, gifts;
+const loadTikTok = () => readJson(TIKTOK_PATH, ttConfig);
+let config, gifts, ttConfig;
 config = loadConfig();
 gifts = loadGifts();
+ttConfig = loadTikTok();
 const PORT = Number(process.env.PORT || config.server?.port || 3737);
 
 const app = express();
@@ -70,8 +75,13 @@ wss.on('connection', (ws) => {
       ws.send(JSON.stringify({ type: 'config', config }));
       ws.send(JSON.stringify({ type: 'gifts', gifts }));
       if (ws.role === 'panel' && lastStatus) ws.send(JSON.stringify(lastStatus));
+      if (ws.role === 'panel') { ws.send(JSON.stringify(tiktokStatus())); for (const f of feed) ws.send(JSON.stringify(f)); }
       if (ws.role === 'game') for (const p of pending.splice(0)) if (Date.now() - p.t < PENDING_AGE) ws.send(JSON.stringify(p.msg));
       broadcast({ type: 'clients', games: countRole('game'), panels: countRole('panel') }, 'panel');
+      return;
+    }
+    if (ws.role === 'panel' && msg.type === 'tiktok') {
+      tiktokCommand(msg);                // connect / disconnect / mode, from the panel only
       return;
     }
     if (ws.role === 'panel' && msg.type === 'cmd') {
@@ -99,9 +109,155 @@ fs.watchFile(GIFTS_PATH, { interval: 800 }, () => {
   broadcast({ type: 'gifts', gifts });
 });
 
+fs.watchFile(TIKTOK_PATH, { interval: 800 }, () => {
+  ttConfig = loadTikTok();
+  console.log('[tiktok] settings reloaded');
+  broadcast(tiktokStatus(), 'panel');
+});
+
+// ---------------------------------------------------------------- TikTok LIVE (read-only)
+// Events go: TikTok → here → session log + the panel's feed → (live mode only) the game.
+// The connection status only ever goes to the panel, never to the game window, so it's never on stream.
+const sessionLog = new SessionLog(path.join(here, 'data'));
+const feed = [];                         // recent feed lines, so a panel opened later still sees them
+let sessionRoom = null;
+const tiktok = new TikTokLink({
+  username: process.env.TIKTOK_USERNAME,
+  signApiKey: process.env.TIKTOK_SIGN_API_KEY,
+  simulate: /^(1|true|yes)$/i.test(process.env.TIKTOK_SIMULATE || ''),
+  getOptions: () => ttConfig,
+});
+const ttMode = () => (ttConfig.mode === 'live' ? 'live' : 'test');
+function tiktokStatus() {
+  return { type: 'tiktok', ...tiktok.status(), mode: ttMode(), session: sessionLog.summary() };
+}
+tiktok.on('status', (st) => {
+  if (st.state === 'connected' && st.roomId !== sessionRoom) {   // a new LIVE (not just a reconnect): new session file
+    sessionLog.reset(tiktok.username);
+    sessionRoom = st.roomId;
+  }
+  console.log(`[tiktok] ${st.state}${st.detail ? `: ${st.detail}` : ''}`);
+  broadcast(tiktokStatus(), 'panel');
+});
+tiktok.on('note', (text) => { console.log(`[tiktok] ${text}`); toFeed({ type: 'tt-note', text, at: Date.now() }); });
+
+// match a TikTok gift name to gifts.config.json: exact, then ignoring case/spaces/punctuation, then by gift id
+const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+function matchGift(name, giftId) {
+  const G = gifts.gifts || {};
+  if (G[name]) return name;
+  const n = norm(name);
+  for (const [k, d] of Object.entries(G)) {
+    if (norm(k) === n) return k;
+    if ((d.aliases || []).some((a) => norm(a) === n)) return k;
+    if (giftId && d.id != null && String(d.id) === String(giftId)) return k;
+  }
+  return null;
+}
+function tierFor(total) {
+  const t = gifts.tiers || { small: 1, medium: 10, big: 100, huge: 1000 };
+  return total >= t.huge ? 'huge' : total >= t.big ? 'big' : total >= t.medium ? 'medium' : 'small';
+}
+
+tiktok.on('event', (ev) => {
+  const mode = ttMode();
+  let mapped = '', unknown = false;
+  if (ev.type === 'gift') {
+    const key = matchGift(ev.gift, ev.giftId);
+    if (key) {
+      const d = gifts.gifts[key];
+      ev.tiktokName = ev.gift; ev.gift = key;
+      mapped = `${d.team} · ${d.effect}`;
+    } else {
+      // not in gifts.config.json: the game uses the 'unmapped' team and picks an effect by the coin value's tier
+      unknown = true;
+      const tier = tierFor((ev.coins || 0) * (ev.count || 1));
+      mapped = `UNKNOWN · ${gifts.unmapped?.team || 'chaos'} ${tier} (by coins)`;
+      if (sessionLog.noteUnknown(ev)) {
+        const text = `New gift not in gifts.config.json: "${ev.gift}" (${ev.coins} coins, id ${ev.giftId || '?'}). Saved to data/unknown-gifts.json`;
+        console.log(`[tiktok] ${text}`);
+        toFeed({ type: 'tt-note', text, at: Date.now(), warn: true });
+      }
+    }
+  }
+  const { coins, total } = sessionLog.write(ev, { mapped, mode });
+  const toGame = mode === 'live' && ttConfig.sendToGame?.[ev.type] !== false && ['gift', 'follow', 'like', 'chat', 'share'].includes(ev.type);
+  if (ev.type !== 'like' || ttConfig.panelFeed?.likes !== false) toFeed({ type: 'tt-event', event: ev, mapped, unknown, coins, total, toGame });
+  if (toGame) sendToGame(ev);
+  statusSoon();
+});
+// A gift streak arrives as many small steps. The first step goes to the game straight away (so Gaz reacts at once);
+// the rest are gathered up and sent at most every STREAK_BATCH seconds, so a x60 Rose is a handful of bigger
+// events (which build a combo in the game) rather than 60 separate ones.
+const STREAK_BATCH = 1.2;
+const streakBuf = new Map();     // streakId → { ev, count, timer, last }
+function gameEvent(ev) {
+  const { userId, source, at, tiktokName, giftId, streak, streakEnded, streakId, totalLikes, ...gameEv } = ev;
+  return gameEv;
+}
+function sendToGame(ev) {
+  if (ev.type !== 'gift' || !ev.streakId) return relayToGames({ type: 'cmd', cmd: 'event', event: gameEvent(ev) });
+  const now = Date.now();
+  let b = streakBuf.get(ev.streakId);
+  if (!b) { b = { count: 0, timer: null, last: 0 }; streakBuf.set(ev.streakId, b); }
+  b.ev = ev; b.count += ev.count;
+  const flush = () => {
+    clearTimeout(b.timer); b.timer = null;
+    if (b.count > 0) relayToGames({ type: 'cmd', cmd: 'event', event: { ...gameEvent(b.ev), count: b.count } });
+    b.count = 0; b.last = Date.now();
+    if (b.ev.streakEnded) streakBuf.delete(ev.streakId);
+  };
+  if (now - b.last >= STREAK_BATCH * 1000 && !b.timer) flush();
+  else if (ev.streakEnded) flush();
+  else if (!b.timer) b.timer = setTimeout(flush, Math.max(50, STREAK_BATCH * 1000 - (now - b.last)));
+}
+// the streak's last message (repeatEnd) carries no new gifts, so it never reaches sendToGame: send what's waiting
+tiktok.on('streakEnd', (id) => {
+  broadcast({ type: 'tt-streak-end', streakId: id }, 'panel');
+  const b = streakBuf.get(id);
+  if (!b) return;
+  if (b.count > 0) { clearTimeout(b.timer); relayToGames({ type: 'cmd', cmd: 'event', event: { ...gameEvent(b.ev), count: b.count } }); }
+  else clearTimeout(b.timer);
+  streakBuf.delete(id);
+});
+setInterval(() => { const old = Date.now() - 60000; for (const [k, b] of streakBuf) if (!b.timer && b.last < old) streakBuf.delete(k); }, 30000);
+
+function toFeed(item) {
+  feed.push(item);
+  while (feed.length > (ttConfig.panelFeed?.max || 300)) feed.shift();
+  broadcast(item, 'panel');
+}
+let statusTimer = null;
+function statusSoon() {   // totals in the panel header, at most a couple of times a second
+  if (statusTimer) return;
+  statusTimer = setTimeout(() => { statusTimer = null; broadcast(tiktokStatus(), 'panel'); }, 500);
+}
+function tiktokCommand(msg) {
+  if (msg.action === 'connect') {
+    if (msg.username) tiktok.setUsername(msg.username);
+    tiktok.start();
+  } else if (msg.action === 'disconnect') {
+    tiktok.stop();
+  } else if (msg.action === 'mode' && (msg.mode === 'test' || msg.mode === 'live')) {
+    ttConfig = { ...ttConfig, mode: msg.mode };
+    try { fs.writeFileSync(TIKTOK_PATH, JSON.stringify(ttConfig, null, 2) + '\n'); } catch (e) { console.error(`[tiktok] couldn't save mode: ${e.message}`); }
+    toFeed({ type: 'tt-note', text: msg.mode === 'live' ? 'LIVE mode: TikTok events now go to the game' : 'TEST mode: TikTok events are only logged here, the game is left alone', at: Date.now() });
+    broadcast(tiktokStatus(), 'panel');
+  } else if (msg.action === 'new-session') {
+    sessionLog.reset(tiktok.username);
+    toFeed({ type: 'tt-note', text: 'Started a new session log', at: Date.now() });
+    broadcast(tiktokStatus(), 'panel');
+  }
+}
+if (ttConfig.autoConnect !== false) tiktok.start();
+else tiktok.setStatus('off', 'autoConnect is off: press Connect in the panel');
+
+process.on('SIGINT', async () => { await tiktok.stop().catch(() => {}); process.exit(0); });
+
 server.listen(PORT, () => {
   console.log(`\n  Gaz the Gull's Pool is running`);
   console.log(`  Game (browser source):  http://localhost:${PORT}/game`);
   console.log(`  Test panel:             http://localhost:${PORT}/panel`);
-  console.log(`  Character viewer:       http://localhost:${PORT}/viewer\n`);
+  console.log(`  Character viewer:       http://localhost:${PORT}/viewer`);
+  console.log(`  TikTok:                 ${tiktok.username ? `@${tiktok.username}` : 'no username set (TIKTOK_USERNAME in .env)'} · ${ttMode()} mode${tiktok.simulate ? ' · SIMULATED' : ''}\n`);
 });

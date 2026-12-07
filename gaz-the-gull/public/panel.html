@@ -12,6 +12,24 @@
   header h1 { margin: 0; font: 28px 'Bangers', Impact, sans-serif; letter-spacing: 1.5px; }
   .dot { width: 12px; height: 12px; border-radius: 50%; background: #e53b3b; display: inline-block; margin-right: 6px; vertical-align: -1px; }
   .dot.on { background: #4fcf62; }
+  .dot.connecting, .dot.reconnecting { background: #ffb21a; animation: blink 1s infinite; }
+  .dot.offline { background: #8a8f98; } .dot.off { background: #e53b3b; }
+  @keyframes blink { 50% { opacity: .35; } }
+  #tt { grid-column: 1 / -1; }
+  #tt .top { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; }
+  #tt-state { font-weight: 700; } #tt-detail { opacity: .75; font-size: 13px; }
+  .mode { display: inline-flex; border: 2px solid var(--ink); border-radius: 10px; overflow: hidden; }
+  .mode button { border: 0; border-radius: 0; box-shadow: none; padding: 7px 14px; }
+  .mode button.sel[data-mode=test] { background: #ffe9a8; } .mode button.sel[data-mode=live] { background: #ff5b5b; color: #fff; }
+  #tt-modenote { font-size: 13px; }
+  .totals { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 8px 0; font-variant-numeric: tabular-nums; }
+  .totals b { font-size: 18px; }
+  #tt-feed { height: 300px; overflow: auto; font: 13px/1.55 ui-monospace, monospace; background: #111; color: #dde; border-radius: 8px; padding: 8px; }
+  #tt-feed .gift { color: #ffd21a; } #tt-feed .gift.unknown { color: #ff8a3d; } #tt-feed .follow { color: #7ee08a; }
+  #tt-feed .like { color: #ff9ad1; } #tt-feed .chat { color: #cfe; } #tt-feed .share { color: #9ecbff; }
+  #tt-feed .note { color: #aab; font-style: italic; opacity: 1; font-size: 13px; } #tt-feed .warn { color: #ff8a3d; font-weight: 700; }
+  #tt-feed .tg { color: #ff5b5b; font-weight: 700; }
+  .tt-filters label { font-size: 13px; margin-right: 8px; }
   .stat { font-variant-numeric: tabular-nums; opacity: .92; }
   .stat b { color: #ffd21a; }
   main { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; padding: 16px; }
@@ -37,7 +55,7 @@
   <h1>GAZ THE GULL'S POOL · TEST PANEL</h1>
   <span class="stat"><span class="dot" id="srv"></span>server</span>
   <span class="stat"><span class="dot" id="gamedot"></span>game window <span id="games"></span></span>
-  <span class="stat" title="TikTok LIVE connection (Phase 3)"><span class="dot" id="tiktok"></span>TikTok</span>
+  <span class="stat" title="TikTok LIVE connection (only shown here, never on stream)"><span class="dot off" id="tiktok"></span>TikTok <b id="tt-headmode"></b></span>
   <span class="stat">round <b id="s-round">-</b></span>
   <span class="stat">clean <b id="s-pct">-</b></span>
   <span class="stat">time <b id="s-time">-</b></span>
@@ -48,6 +66,33 @@
   <span class="stat">fps <b id="s-fps">-</b></span>
 </header>
 <main>
+  <section id="tt">
+    <h2>TikTok LIVE <small>read-only · this status is only shown here, never on stream</small></h2>
+    <div class="top">
+      <span><span class="dot off" id="tt-dot"></span><span id="tt-state">off</span> <span id="tt-detail"></span></span>
+      <span>@<input id="tt-user" placeholder="username" style="font:15px system-ui;padding:5px;border:2px solid #1b1b1f;border-radius:8px;width:160px"></span>
+      <button class="go" id="tt-connect">Connect</button>
+      <button id="tt-disconnect">Disconnect</button>
+      <span class="mode"><button data-mode="test">TEST</button><button data-mode="live">LIVE</button></span>
+      <span id="tt-modenote"></span>
+    </div>
+    <div class="totals">
+      <span>coins <b id="tt-coins">0</b></span><span>gifts <b id="tt-gifts">0</b></span><span>follows <b id="tt-follows">0</b></span>
+      <span>likes <b id="tt-likes">0</b></span><span>comments <b id="tt-chats">0</b></span><span>shares <b id="tt-shares">0</b></span>
+      <span>top gifters <b id="tt-top" style="font-size:14px">-</b></span>
+    </div>
+    <div class="row tt-filters">
+      <span class="note">show:</span>
+      <label><input type="checkbox" data-f="gift" checked> gifts</label><label><input type="checkbox" data-f="follow" checked> follows</label>
+      <label><input type="checkbox" data-f="like" checked> likes</label><label><input type="checkbox" data-f="chat" checked> comments</label>
+      <label><input type="checkbox" data-f="share" checked> shares</label>
+      <button id="tt-clear">clear feed</button>
+      <button id="tt-newsession">new session log</button>
+      <span class="note" id="tt-file"></span>
+    </div>
+    <div id="tt-feed"></div>
+  </section>
+
   <section>
     <h2>Mess <small>paint onto the floor</small></h2>
     <div class="row"><label><input type="checkbox" id="near" checked> drop it near Gaz</label></div>
@@ -228,7 +273,7 @@ $('chat-send').onclick = () => { const t = $('chat-text').value.trim(); if (t) s
 $('chat-text').onkeydown = (e) => { if (e.key === 'Enter') $('chat-send').click(); };
 
 const link = connect('panel', (msg) => {
-  if (msg.type === '_open') $('srv').classList.add('on');
+  if (msg.type === '_open') { $('srv').classList.add('on'); $('tt-feed').innerHTML = ''; }
   if (msg.type === '_close') { $('srv').classList.remove('on'); $('gamedot').classList.remove('on'); }
   if (msg.type === 'clients') { $('gamedot').classList.toggle('on', msg.games > 0); $('games').textContent = msg.games > 1 ? `(${msg.games})` : ''; }
   if (msg.type === 'status') {
@@ -247,8 +292,77 @@ const link = connect('panel', (msg) => {
   }
   if (msg.type === 'log') addLog(msg.text);
   if (msg.type === 'gifts') loadGifts();
-  if (msg.type === 'tiktok') $('tiktok').classList.toggle('on', !!msg.connected);
+  if (msg.type === 'tiktok') ttStatus(msg);
+  if (msg.type === 'tt-event' || msg.type === 'tt-note') ttFeed(msg);
+  if (msg.type === 'tt-streak-end') { const el = streaks.get(msg.streakId)?.el; if (el?.firstChild) el.firstChild.textContent = el.firstChild.textContent.replace('(streak…)', '(streak done)'); }
 });
+
+// ---------------------------------------------------------------- TikTok LIVE (Phase 3)
+const STATE_TEXT = { off: 'not connected', connecting: 'connecting…', connected: 'CONNECTED', offline: 'waiting for you to go live', reconnecting: 'reconnecting…' };
+let ttMode = 'test';
+function ttStatus(s) {
+  for (const id of ['tiktok', 'tt-dot']) { $(id).className = `dot ${s.connected ? 'on' : s.state}`; }
+  $('tt-state').textContent = (STATE_TEXT[s.state] || s.state) + (s.simulate ? ' (SIMULATED)' : '');
+  $('tt-detail').textContent = s.detail ? `· ${s.detail}` : '';
+  if (document.activeElement !== $('tt-user') && s.username) $('tt-user').value = s.username;
+  ttMode = s.mode;
+  document.querySelectorAll('.mode button').forEach((b) => b.classList.toggle('sel', b.dataset.mode === s.mode));
+  $('tt-headmode').textContent = s.mode === 'live' ? 'LIVE' : 'test';
+  $('tt-modenote').innerHTML = s.mode === 'live' ? '<b style="color:#d22">events are going to the game</b>' : 'test mode: events are only logged here, the game is left alone';
+  const S = s.session || {};
+  $('tt-coins').textContent = (S.coins || 0).toLocaleString(); $('tt-gifts').textContent = (S.gifts || 0).toLocaleString();
+  $('tt-follows').textContent = S.follows || 0; $('tt-likes').textContent = (S.likes || 0).toLocaleString();
+  $('tt-chats').textContent = S.chats || 0; $('tt-shares').textContent = S.shares || 0;
+  $('tt-top').textContent = (S.top || []).length ? S.top.map((g) => `${g.nickname} ${g.coins.toLocaleString()}`).join(' · ') : '-';
+  $('tt-file').textContent = S.file ? `logging to ${S.file}` : 'session log starts with the first event';
+}
+const streaks = new Map();
+const ttShow = (type) => document.querySelector(`.tt-filters [data-f="${type}"]`)?.checked !== false;
+function ttFeed(m) {
+  const d = document.createElement('div');
+  const time = new Date(m.at || Date.now()).toLocaleTimeString();
+  if (m.type === 'tt-note') { d.className = m.warn ? 'warn' : 'note'; d.textContent = `${time}  ${m.text}`; }
+  else {
+    const e = m.event;
+    // a gift streak updates its own line instead of adding a new one for every step
+    if (e.streakId) {
+      const st = streaks.get(e.streakId) || { count: 0, coins: 0, el: null };
+      st.count += e.count; st.coins += m.coins; streaks.set(e.streakId, st);
+      if (streaks.size > 300) streaks.delete(streaks.keys().next().value);
+      m = { ...m, coins: st.coins, event: { ...e, count: st.count } };
+      if (st.el?.isConnected) { st.el.remove(); }
+      st.el = d;
+    }
+  }
+  if (m.type !== 'tt-note') {
+    const e = m.event, who = e.nickname && e.nickname !== e.user ? `${e.nickname} (@${e.user})` : `@${e.user}`;
+    d.className = e.type + (m.unknown ? ' unknown' : ''); d.dataset.type = e.type;
+    let text;
+    if (e.type === 'gift') text = `GIFT    ${who} sent ${e.tiktokName || e.gift} x${e.count}${e.streakId ? (e.streakEnded ? ' (streak done)' : ' (streak…)') : ''} · ${e.coins}c each = ${m.coins.toLocaleString()} coins · total ${m.total.toLocaleString()} · ${m.mapped}`;
+    else if (e.type === 'follow') text = `FOLLOW  ${who}`;
+    else if (e.type === 'like') text = `LIKES   ${who} +${e.likes}${e.totalLikes ? ` (room total ${Number(e.totalLikes).toLocaleString()})` : ''}`;
+    else if (e.type === 'chat') text = `CHAT    ${who}: ${e.text}`;
+    else if (e.type === 'share') text = `SHARE   ${who}`;
+    else text = `${e.type.toUpperCase()} ${who}`;
+    d.textContent = `${time}  ${text}`;
+    if (m.toGame) { const t = document.createElement('span'); t.className = 'tg'; t.textContent = '  → game'; d.append(t); }
+    if (!ttShow(e.type)) d.style.display = 'none';
+  }
+  $('tt-feed').prepend(d);
+  while ($('tt-feed').children.length > 400) $('tt-feed').lastChild.remove();
+}
+document.querySelectorAll('.tt-filters [data-f]').forEach((c) => { c.onchange = () => {
+  for (const d of $('tt-feed').children) if (d.dataset.type === c.dataset.f) d.style.display = c.checked ? '' : 'none';
+}; });
+$('tt-connect').onclick = () => link.send({ type: 'tiktok', action: 'connect', username: $('tt-user').value.trim() });
+$('tt-disconnect').onclick = () => link.send({ type: 'tiktok', action: 'disconnect' });
+$('tt-clear').onclick = () => { $('tt-feed').innerHTML = ''; };
+$('tt-newsession').onclick = () => link.send({ type: 'tiktok', action: 'new-session' });
+document.querySelectorAll('.mode button').forEach((b) => { b.onclick = () => {
+  if (b.dataset.mode === ttMode) return;
+  if (b.dataset.mode === 'live' && !confirm('Switch to LIVE mode? Real TikTok gifts, follows, likes and comments will start affecting the game.')) return;
+  link.send({ type: 'tiktok', action: 'mode', mode: b.dataset.mode });
+}; });
 
 function addLog(text) {
   const d = document.createElement('div');

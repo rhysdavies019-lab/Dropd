@@ -1,0 +1,24 @@
+{
+  "_help": "TikTok LIVE connection. Your username goes in .env (TIKTOK_USERNAME). mode 'test' = connect and log every gift, follow, like and comment in the test panel, but don't touch the game. mode 'live' = also send them to the game. You can switch mode in the panel too (it's saved here). The connection is read-only: it never sends anything to TikTok.",
+  "mode": "test",
+  "autoConnect": true,
+  "reconnect": {
+    "_help": "If the connection drops or fails it tries again after minSeconds, doubling each time up to maxSeconds. While you're not live it checks every offlineCheckSeconds.",
+    "minSeconds": 5,
+    "maxSeconds": 120,
+    "offlineCheckSeconds": 30
+  },
+  "sendToGame": {
+    "_help": "In live mode, which kinds of event reach the game.",
+    "gift": true,
+    "follow": true,
+    "like": true,
+    "chat": true,
+    "share": true
+  },
+  "panelFeed": {
+    "_help": "What shows in the panel's TikTok feed. Likes can be very frequent on a busy LIVE.",
+    "likes": true,
+    "max": 300
+  }
+}

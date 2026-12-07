@@ -1,4 +1,4 @@
-html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+html, body { margin: 0; height: 100%; background: #000; overflow: hidden; cursor: none; }   /* no mouse pointer in the stream capture */
 #stage { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; transform-origin: 0 0; overflow: hidden; background: #000; }
 #view { position: absolute; inset: 0; width: 1080px; height: 1920px; display: block; }
 .ink { font-family: 'Bangers', Impact, sans-serif; color: #fff; -webkit-text-stroke: 3px #1b1b1f; paint-order: stroke fill; text-shadow: 0 5px 0 #1b1b1f; letter-spacing: 1.5px; }
