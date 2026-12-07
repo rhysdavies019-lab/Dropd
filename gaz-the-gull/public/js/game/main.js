@@ -7,9 +7,11 @@ import { DirtMap, MESS_TYPES } from './dirt.js';
 import { Props, OBJECT_KINDS } from './props.js';
 import { Player } from './player.js';
 import { Agent } from './agent.js';
+import { LanesOverlay } from './lanes-overlay.js';
 import { Bubbles, Confetti } from './fx.js';
 import { Sfx } from './sfx.js';
-import { GazRig } from '../gaz-rig.js';
+import { Character } from '../character/index.js';
+import { Streamer } from '../character/streamer.js';
 import { Post } from './post.js';
 import { connect } from '../link.js';
 import { EventQueue } from './events.js';
@@ -19,6 +21,9 @@ import { Effects } from './effects.js';
 const params = new URLSearchParams(location.search);
 const $ = (id) => document.getElementById(id);
 const rnd = (a, b) => a + Math.random() * (b - a);
+let link;
+const early = [];          // log lines from before the panel link is up
+function log(text) { if (!link) return void early.push(text); for (const t of early.splice(0)) link.send({ type: 'log', text: t }); link.send({ type: 'log', text }); }
 
 // ---------------------------------------------------------------- stage: 1080x1920, scaled to the window
 const stage = $('stage');
@@ -54,13 +59,18 @@ player.onStep = () => sfx.play('step');
 const bubbles = new Bubbles(scene);
 const sparkles = new Bubbles(scene, 120, 'star');
 const confetti = new Confetti(scene);
-let gaz = null;
+let gaz = null, streamer = null;      // gaz: the Gaz cam character (sprites / 3D model / stand-in)
 const agent = new Agent({
   player, dirt: null, props: null, world: null, cfg,
   hooks: {
     sfx: (n) => sfx.play(n),
     onStare: () => { gaz?.run(Math.random() < 0.5 ? 'side_eye' : 'stare'); log('Gaz stops to stare at a big mess'); },
     onBinned: (o) => log(`binned a ${o.kind}`),
+    onSection: (sec, what) => log(what === 'done' ? `finished the ${sec.name}` : what === 'touch-up' ? `back to the ${sec.name} for a touch-up` : `starting the ${sec.name} (${agent.lanes.length} lanes)`),
+    onFixup: (sec, n, kind) => log(kind ? `${sec.name}: still dirty all over, doing a ${kind} (${n} lanes)` : `looks back over the ${sec.name}: ${n} bit${n === 1 ? '' : 's'} missed, going back`),
+    onScrub: () => log('stubborn stain: scrubbing it'),
+    onDecide: (m, go) => log(go ? 'big mess: going to deal with it' : 'small mess: carries on, back for it later'),
+    onBreather: (k) => log(`breather at the end of the lane (${k.join(', ')})`),
   },
 });
 
@@ -70,11 +80,13 @@ const effects = new Effects({
   scene, player, agent, sfx, fx: { bubbles, sparkles, confetti }, getGifts: () => gifts,
   hooks: {
     label: (ev, x, z) => nameTag(ev, x, z),
-    spawnObject: (ev, kind, x, z) => { props.spawn(kind, x, z, { drop: true }); session.objTotal++; credit(ev, 'chaos', objUnits() * UNIT_SCALE); },
+    mess: (ev, x, z, scale) => { agent.noteMess(x, z, scale, ev.tier); breakCountdown(ev); },
+    spawnObject: (ev, kind, x, z) => { props.spawn(kind, x, z, { drop: true }); session.objTotal++; breakCountdown(ev); credit(ev, 'chaos', objUnits() * UNIT_SCALE); },
     creditObject: (ev) => credit(ev, 'gaz', objUnits() * UNIT_SCALE),
     flash: (v) => { flashT = Math.max(flashT, v); },
   },
 });
+const lanesOverlay = new LanesOverlay(scene);
 const reactions = new Reactions({ agent, getRig: () => gaz, log: (t) => log(t) });
 // who added / removed how much dirt (team tug bar + per-gifter wreck counter)
 const teams = { chaos: { units: 0, coins: 0 }, gaz: { units: 0, coins: 0 } };
@@ -95,6 +107,7 @@ function loadMap(i) {
   dirt.blockers = props.bins.map((b) => ({ x: b.x, z: b.z, r: 0.5 }));
   player.world = world; agent.world = world; agent.dirt = dirt; agent.props = props;
   effects.setWorld(world, dirt, props);
+  lanesOverlay.version = -1;
   window.dbg && Object.assign(window.dbg, { dirt, props, world });
   // start at the shallow end, looking down the pool
   agent.reset(rnd(-3, 3), world.pool.z0 + 2.5, 0);
@@ -105,7 +118,7 @@ function loadMap(i) {
 async function mountFacecam() {
   const fc = cfg.facecam || {}, el = $('facecam');
   el.style.display = fc.show === false ? 'none' : '';
-  const w = Math.round(1080 * (fc.widthPct || 30) / 100), h = Math.round(w * 1150 / 1000), m = fc.margin ?? 24;
+  const w = Math.round(1080 * (fc.widthPct || 40) / 100), h = Math.round(w * (fc.heightRatio || 1.1)), m = fc.margin ?? 24;
   const corner = fc.corner || 'bottom-right';
   Object.assign(el.style, { width: `${w}px`, height: `${h}px`, left: '', right: '', top: '', bottom: '' });
   el.style[corner.includes('right') ? 'right' : 'left'] = `${m}px`;
@@ -115,11 +128,9 @@ async function mountFacecam() {
   $('ai-tag').style.left = corner === 'bottom-left' ? '' : '18px';
   $('ai-tag').style.right = corner === 'bottom-left' ? '18px' : '';
   if (!gaz && fc.show !== false) {
-    $('facecam-inner').innerHTML = await (await fetch('/assets/character/gaz.svg')).text();
-    // his eyes glance towards the middle of the screen (where the game is)
-    gaz = window.gaz = new GazRig($('facecam-inner').querySelector('svg'), {
-      gameDir: { x: corner.includes('right') ? -0.7 : 0.7, y: corner.includes('bottom') ? -0.7 : 0.7 },
-    });
+    gaz = window.gaz = await Character.create($('facecam-inner'), cfg.character || {}, { log });
+    streamer = window.streamer = new Streamer({ character: gaz, reactions, agent, cfg: cfg.character?.streamer || {}, log });
+    reactions.onPlay = (r) => streamer.reacted(r);
     updateWanted();
   }
   // when Gaz glances at "the corner" in first person, he looks towards where his desk cam sits
@@ -163,7 +174,78 @@ function cleanPct() {
   return Math.max(0, Math.min(100, (1 - left / Math.max(1, total)) * 100));
 }
 
-function winRound() {
+// ---------------------------------------------------------------- the final countdown
+// The floor's clean: a countdown from 10 starts (the last three slow right down). It has to reach zero for the
+// round to count. Any new mess while it runs (a follow drops mud, a chaos gift lands) breaks it, and Gaz loses it.
+const countdown = { n: 0, t: 0, broken: 0 };
+const CD = () => ({ from: 10, slowFrom: 3, tickSeconds: 1, slowTicks: [1.7, 2.3, 3], ...(cfg.rounds.countdown || {}) });
+function tickLen(n) { const c = CD(); return n > c.slowFrom ? c.tickSeconds : (c.slowTicks[c.slowFrom - n] ?? c.slowTicks.at(-1)); }
+function startCountdown() {
+  if (session.state !== 'playing') return;
+  if (CD().enabled === false) return winRound();
+  session.state = 'countdown';
+  countdown.n = CD().from; countdown.t = tickLen(countdown.n);
+  agent.celebrate(999);                     // he stops scrubbing and celebrates in first person
+  showCount(countdown.n);
+  streamer?.countdownStart();
+  if (!streamer) gaz?.run('dance', { ms: 60000 });
+  sfx.play('ting');
+  log('floor clean: countdown started');
+}
+function showCount(n) {
+  const el = $('countdown'); if (!el) return;
+  el.textContent = n > 0 ? String(n) : '';
+  el.className = n > 0 ? `on${n <= CD().slowFrom ? ' slow' : ''}` : '';
+  void el.offsetWidth; el.classList.add('pop');
+  el.style.animationDuration = `${Math.min(0.9, tickLen(n) * 0.8)}s`;
+}
+function countdownStep(dt) {
+  countdown.t -= dt;
+  if (countdown.t > 0) return;
+  countdown.n--;
+  if (countdown.n <= 0) { showCount(0); streamer?.countdownDone(); session.state = 'playing'; winRound({ fromCountdown: true }); return; }
+  countdown.t = tickLen(countdown.n);
+  showCount(countdown.n);
+  if (countdown.n <= CD().slowFrom) { streamer?.countdownTick(countdown.n); sfx.play('squelch'); flashT = 0.4; } else sfx.play('ting');
+}
+// new mess landed: if the countdown's running it's ruined
+function breakCountdown(ev) {
+  if (session.state !== 'countdown') return;
+  const n = countdown.n;
+  session.state = 'playing'; countdown.broken++;
+  showCount(0);
+  agent.set('think', 0.4);
+  banner(n <= CD().slowFrom ? `ON ${n}?!` : 'RUINED!', 1600);
+  streamer?.countdownBroken(ev, n);
+  // he reacts in first person too, harder the closer it was
+  reactions.react({ nickname: ev?.nickname, team: 'chaos', tier: n <= CD().slowFrom ? 'huge' : 'big', focus: null, coins: n <= CD().slowFrom ? 3000 : 500 });
+  log(`countdown broken at ${n} by ${ev?.nickname || '?'}`);
+}
+// paint roughly `units` of mess (the same units as the big DIRT LEFT number), credited to whoever caused it
+function addMessUnits(ev, units, type = 'mud') {
+  const before = dirt.measure();
+  let added = 0;
+  const [x0, z0] = effects.spot({ min: 1.5, max: 6 });
+  // splat size is learned from the last splat (mess area grows with size squared), so it lands close to `units`
+  let s = addMessUnits.k ? Math.sqrt(units / addMessUnits.k) : 0.3;
+  for (let i = 0; i < 12 && added < units * 0.9; i++) {
+    s = Math.max(0.12, Math.min(2.5, s));
+    const ang = Math.random() * Math.PI * 2, r = i ? rnd(0.4, 1.4) : 0;
+    effects.paint(ev, type, x0 + Math.cos(ang) * r, z0 + Math.sin(ang) * r, s);
+    dirt.grew = true;
+    const was = added;
+    added = (dirt.measure() - before) * UNIT_SCALE;
+    if (added - was > 1) addMessUnits.k = (added - was) / (s * s);
+    s = addMessUnits.k ? Math.sqrt(Math.max(1, units - added) / addMessUnits.k) : s * 1.5;
+  }
+  credit(ev, 'chaos', added);
+  if (ev.type !== 'gift') wrecker(ev).wrecks++;
+  prevGrid = dirt.grid.slice();
+  sfx.play('squelch');
+  return added;
+}
+
+function winRound({ fromCountdown = false } = {}) {
   if (session.state !== 'playing') return;
   session.state = 'celebrate'; session.celebrateT = cfg.rounds.celebrateSeconds || 6;
   session.roundsWon++;
@@ -176,7 +258,7 @@ function winRound() {
   confetti.burst(player.x, world.floorY(player.x, player.z) + 3, player.z + 2, 420, 3.5);
   banner('POOL\nCLEAN!', (session.celebrateT - 0.5) * 1000);
   sfx.play('win');
-  gaz?.run('celebrate');
+  if (!fromCountdown) gaz?.run('celebrate');
   flashT = 1;
   log(`round ${session.round} won`);
 }
@@ -221,16 +303,15 @@ let overview = params.get('view') === 'overview';
 const overCam = new THREE.PerspectiveCamera(50, 1080 / 1920, 0.1, 300);
 
 // ---------------------------------------------------------------- link to the server / test panel
-let link;
 const logs = [];
-function log(text) { link?.send({ type: 'log', text }); }
 link = connect('game', (msg) => {
   if (msg.type === 'config' && msg.config) { cfg = Object.assign(cfg, msg.config); agent.cfg = cfg; player.cfg = cfg; post?.apply(cfg); mountFacecam(); }
   if (msg.type === 'cmd') command(msg);
   if (msg.type === 'gifts' && msg.gifts) { gifts = msg.gifts; renderGiftList(); applyHudToggles(); }
 });
 window.command = command;
-window.dbg = { agent, player, dirt, props, session, effects, reactions, events, teams, wreckers };   // handy from the dev console too
+window.dbg = { agent, player, dirt, props, session, effects, reactions, events, teams, wreckers, lanesOverlay };
+if (params.get('lanes') === '1') lanesOverlay.set(true);   // handy from the dev console too
 
 function command(c) {
   if (c.target === 'gaz') { if (!gaz) return; if (c.mood) gaz.setMood(c.mood); else gaz.run(c.state); return; }
@@ -250,6 +331,7 @@ function command(c) {
     case 'teams': if (c.action === 'reset') { resetTeams(); wreckers.clear(); renderWreckers(); updateWanted(); } break;
     case 'round':
       if (c.action === 'win') winRound();
+      if (c.action === 'countdown') startCountdown();
       if (c.action === 'new') { session.binned += props.binnedThisRound; startRound(); }
       if (c.action === 'redo') { startRound(session.round, { nextMap: false }); }
       if (c.action === 'map') { session.binned += props.binnedThisRound; loadMap(Number(c.index)); startRound(session.round + 1, { nextMap: false }); }
@@ -262,6 +344,7 @@ function command(c) {
     case 'speed': timeScale = Number(c.value) || 1; break;
     case 'look': agent.nextLook = 0; break;
     case 'view': overview = c.view === 'overview'; break;
+    case 'lanes': lanesOverlay.set(!!c.on); log(`lane plan overlay ${c.on ? 'on' : 'off'}`); break;
   }
 }
 
@@ -285,7 +368,7 @@ function frame(now) {
   world.tick?.(real, player.camera);
   bubbles.update(real); sparkles.update(real); confetti.update(real);
   if (post) { flashT = Math.max(0, flashT - real * 2.5); post.grade.uniforms.flash.value = flashT * 0.5; }
-  measureT -= real;
+  measureT -= real * timeScale;   // measured every 0.4 s of game time (so a sped-up test behaves the same)
   if (measureT <= 0) {
     measureT = 0.4;
     const before = prevGrid || dirt.grid.slice();
@@ -304,9 +387,10 @@ function frame(now) {
     unitsLeft = Math.round((dirt.remaining + props.loose().length * objUnits()) * UNIT_SCALE);
     showCreditPop();
     // done when it's clean enough, or when only invisible specks are left that the AI can't find
-    if (session.state === 'playing' && props.loose().length === 0 && (pct >= cfg.rounds.winAtPct || (agent.noDirt && pct > 95))) winRound();
+    if (session.state === 'playing' && props.loose().length === 0 && (pct >= cfg.rounds.winAtPct || (agent.noDirt && pct > 95))) startCountdown();
   }
   hud(pct, real);
+  lanesOverlay.update(agent, world);
   updateTags(real, overview ? overCam : player.camera);
   updateGiftList(real);
   statusT -= real;
@@ -325,15 +409,17 @@ function frame(now) {
 }
 
 function step(dt) {
+  if (session.state === 'countdown') countdownStep(dt);
   if (session.state === 'celebrate') {
     session.celebrateT -= dt;
     if (session.celebrateT <= 0) { session.binned += props.binnedThisRound; startRound(); }
   }
   // viewer events wait (not lost) while the round-win celebration plays
-  const ev = session.state === 'playing' ? events.next(dt) : null;
+  const ev = session.state === 'playing' || session.state === 'countdown' ? events.next(dt) : null;
   if (ev) handleEvent(ev);
   effects.update(dt);
   reactions.update(dt);
+  streamer?.update(dt);
   agent.update(dt);
   player.update(dt, agent.k);
   const r = agent.applyMop(dt);
@@ -349,7 +435,7 @@ function handleEvent(ev) {
   if (ev.type === 'gift') {
     const e = effects.start(ev);
     // every gift effect gets a Gaz reaction: the first-person body stops scrubbing and the desk cam reacts too
-    const id = reactions.react({ team: ev.team, tier: ev.tier, focus: e.focus, lead: e.lead, fp: e.fp, hold: e.hold, coins: ev.coins * ev.count });
+    const id = reactions.react({ nickname: ev.nickname, team: ev.team, tier: ev.tier, focus: e.focus, lead: e.lead, fp: e.fp, hold: e.hold, coins: ev.coins * ev.count });
     teams[ev.team].coins += ev.coins * ev.count;
     if (ev.team === 'chaos') wrecker(ev).wrecks++;
     card(ev.team, ev.nickname, `${ev.gift || 'gift'}${ev.count > 1 ? ` x${ev.count}` : ''}`, LABELS[ev.effect] || ev.effect, ev.combo > 1 ? `COMBO x${ev.combo}` : '');
@@ -357,6 +443,7 @@ function handleEvent(ev) {
     log(`gift: ${ev.nickname} · ${ev.gift || '?'} x${ev.count} → ${ev.team} ${ev.effect} (${ev.tier})${ev.combo > 1 ? ` combo ${ev.combo}` : ''} · reaction ${id}`);
     renderTeams();
   } else if (ev.type === 'like') {
+    streamer?.likes(ev.likes || 1);
     if (effects.addLikes(ev.likes || 1)) {
       const L = G.likes || {};
       const boost = { type: 'gift', user: 'likes', nickname: 'LIKES', team: 'gaz', effect: 'speed_boost', tier: 'small', count: 1, coins: 1, power: 1, params: { seconds: L.boostSeconds || 8, speed: L.boostSpeed || 1.3 } };
@@ -367,15 +454,24 @@ function handleEvent(ev) {
       log('likes meter full: speed boost');
     }
   } else if (ev.type === 'follow') {
-    effects.addDuckling(ev);
-    card('viewer', ev.nickname, 'followed', 'NEW DUCKLING');
-    if (gaz && !gaz.busy) gaz.run('nod');
-    log(`follow: ${ev.nickname} (duckling added)`);
+    const F = G.follows || {};
+    if (F.ducklings !== false) effects.addDuckling(ev);
+    const units = F.messUnits ?? 100;
+    const added = units > 0 ? addMessUnits(ev, units, F.messType || 'mud') : 0;
+    streamer?.follow(ev);
+    card('viewer', ev.nickname, 'followed', units > 0 ? `+${Math.round(added)} MUD` : 'NEW DUCKLING');
+    log(`follow: ${ev.nickname}${units > 0 ? ` (+${Math.round(added)} units of mud)` : ''}`);
+  } else if (ev.type === 'join') {
+    streamer?.join(ev);
   } else if (ev.type === 'chat') {
-    const C = G.chat || {};
-    const now = performance.now() / 1000;
-    if (now - lastChat >= (C.minGapSeconds ?? 6) && reactions.readChat(C.readSeconds || 3.5)) { lastChat = now; log(`chat: ${ev.nickname}: ${ev.text} (Gaz reads it)`); }
-    else log(`chat: ${ev.nickname}: ${ev.text}`);
+    // Gaz cam: the message goes up on his monitor; the streamer brain decides when he reads it and answers
+    if (streamer) streamer.chat(ev);
+    else {
+      const C = G.chat || {};
+      const now = performance.now() / 1000;
+      if (now - lastChat >= (C.minGapSeconds ?? 6) && reactions.readChat(C.readSeconds || 3.5)) lastChat = now;
+    }
+    log(`chat: ${ev.nickname}: ${ev.text}`);
   } else if (ev.type === 'share') {
     card('viewer', ev.nickname, 'shared the stream', '');
     log(`share: ${ev.nickname}`);
@@ -450,15 +546,11 @@ function renderWreckers() {
   el.innerHTML = html;
   if (list[0] && list[0].user !== lastTop) { el.firstChild?.classList.add('flash'); lastTop = list[0].user; }
 }
-// the top wrecker's name goes on the WANTED poster on Gaz's corkboard
+// the top wrecker's name goes on the WANTED poster on the wall behind Gaz
 function updateWanted() {
-  const t = gaz && document.querySelector('#facecam #wanted-name');
-  if (!t) return;
+  if (!gaz) return;
   const top = gifts.wreckers?.wantedPoster === false ? null : topWreckers(1)[0];
-  const name = (top ? top.nickname : 'GAZ THE GULL').toUpperCase().slice(0, 18);
-  if (t.textContent === name) return;
-  t.textContent = name;
-  t.setAttribute('font-size', String(Math.min(30, Math.floor(300 / Math.max(10, name.length)))));
+  gaz.setWanted(top ? top.nickname.slice(0, 18) : null);
 }
 
 // ---------------------------------------------------------------- pop-up cards, name tags, likes, gift list

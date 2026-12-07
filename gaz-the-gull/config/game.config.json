@@ -1,8 +1,6 @@
 {
   "_help": "All tuning for Gaz the Gull's Pool. The server reloads this file when you save it; refresh the game window for map/graphics changes.",
-  "server": {
-    "port": 3737
-  },
+  "server": { "port": 3737 },
   "graphics": {
     "_help": "Turn things off here if your PC struggles (in this order: bloom, shadows, msaa, outlines), or lower pixelRatio to 0.75. post:false skips all post-processing.",
     "pixelRatio": 1,
@@ -18,39 +16,30 @@
     "msaa": 4
   },
   "facecam": {
-    "_help": "Gaz at his desk. corner: top-left | top-right | bottom-left | bottom-right. widthPct of the 1080px screen. aiTag shows a small 'AI CHARACTER' badge.",
+    "_help": "The Gaz cam: Gaz the streamer at his desk, in a webcam frame. corner: top-left | top-right | bottom-left | bottom-right. widthPct of the 1080px screen, heightRatio = height / width. aiTag shows a small 'AI CHARACTER' badge.",
     "show": true,
     "corner": "bottom-right",
-    "widthPct": 30,
+    "widthPct": 40,
     "margin": 24,
-    "aiTag": false
+    "aiTag": true,
+    "heightRatio": 1.1
   },
   "maps": [
-    {
-      "name": "Sunset Leisure Centre",
-      "type": "indoor",
-      "floorLogo": "GAZ"
-    },
-    {
-      "name": "Rooftop Lido",
-      "type": "rooftop",
-      "floorLogo": "LIDO",
-      "poolWidth": 11,
-      "poolLength": 23
-    },
+    { "name": "Sunset Leisure Centre", "type": "indoor", "floorLogo": "GAZ" },
+    { "name": "Rooftop Lido", "type": "rooftop", "floorLogo": "LIDO", "poolWidth": 15, "poolLength": 30 },
     {
       "name": "Palm Beach Lido",
       "type": "beach",
       "floorLogo": "SURF",
-      "poolWidth": 12,
-      "poolLength": 22,
+      "poolWidth": 16,
+      "poolLength": 30,
       "deepDepth": 2.8
     }
   ],
   "map": {
     "_help": "Default pool size in metres (each map in 'maps' can override any of these). Shallow end is at -length/2.",
-    "poolWidth": 12,
-    "poolLength": 24,
+    "poolWidth": 16,
+    "poolLength": 32,
     "shallowDepth": 1.1,
     "deepDepth": 3.2,
     "slopeStart": 0.42,
@@ -58,98 +47,102 @@
   },
   "player": {
     "_help": "skill 0..1: 0 = sloppy beginner, 1 = pro cleaner. Pairs are [at skill 0, at skill 1]. mopAdvance = how fast he creeps forward while mopping (biggest effect on how long a clean takes).",
-    "skill": 0.6,
-    "walkSpeed": [
-      1.5,
-      2.2
-    ],
-    "turnSpeed": [
-      1.8,
-      3.2
-    ],
-    "mopRadius": 0.62,
-    "mopStrength": [
-      2.8,
-      4.2
-    ],
-    "mopCoverage": [
-      0.55,
-      0.92
-    ],
-    "strokeRate": [
-      1.6,
-      2.2
-    ],
-    "giveUpPatchAfter": [
-      5,
-      8
-    ],
-    "goBackChance": [
-      0.35,
-      0.85
-    ],
-    "walkPastMessChance": [
-      0.3,
-      0.06
-    ],
+    "skill": 0.45,
+    "walkSpeed": [1.5, 2.2],
+    "turnSpeed": [1.8, 3.2],
+    "mopRadius": 0.5,
+    "mopStrength": [1.8, 2.8],
+    "mopCoverage": [0.45, 0.8],
+    "strokeRate": [1.6, 2.2],
+    "giveUpPatchAfter": [5, 8],
+    "goBackChance": [0.35, 0.85],
+    "walkPastMessChance": [0.3, 0.06],
     "randomLookEvery": [
-      [
-        14,
-        26
-      ],
-      [
-        24,
-        45
-      ]
+      [14, 26],
+      [24, 45]
     ],
     "stareAtBigMessChance": 0.55,
-    "lookSmoothing": [
-      4,
-      7
-    ],
+    "lookSmoothing": [4, 7],
     "headBob": 0.045,
     "eyeHeight": 1.55,
-    "mopAdvance": [
-      0.75,
-      1.1
-    ]
+    "mopAdvance": [0.4, 0.6]
+  },
+  "cleaning": {
+    "_help": "How Gaz works through the floor: one section at a time (shallow end, slope, deep end, then a strip along each side wall) in straight overlapping lanes, like mowing a lawn. Pairs are [at skill 0, at skill 1].",
+    "laneOverlap": 0.2,
+    "laneSway": 0.22,
+    "wobble": 0.05,
+    "stripWidth": 2.6,
+    "walkOverCleanSpeed": [0.9, 1.15],
+    "turnSeconds": [3.4, 2.6],
+    "missStripChance": [0.3, 0.06],
+    "missStripGap": 0.45,
+    "stubbornThreshold": 0.28,
+    "scrubSeconds": [6, 4],
+    "fixupThreshold": 0.12,
+    "fixupRounds": 1,
+    "maxFixupLanes": 14,
+    "secondPassAt": 0.3,
+    "bigMessScale": 2.2,
+    "finishLaneIfLeft": 0.35,
+    "pushObjectsWithin": 8,
+    "endPauseChance": [0.16, 0.08],
+    "_notes": "laneOverlap: how much each lane overlaps the last (0.2 = 20%). laneSway: side-to-side sway of the scrubber (m). wobble: how far his line wanders off straight (radians). stripWidth: width of the poolside strips (m). missStripChance: chance per lane of stepping over too far and leaving a thin strip (missStripGap = how much too far, as a fraction of a lane); he goes back for them at the end of the section. stubbornThreshold: how dirty a spot has to still be after a pass before he stops and scrubs it. fixupRounds: how many look-back passes per section. If the look-back would need more than maxFixupLanes short passes, or more than secondPassAt of the section is still dirty, he does one full second pass (lanes offset by half a lane) instead. bigMessScale: how much gift mess counts as big enough to go and deal with straight away (big/huge gifts always do); finishLaneIfLeft: if less than this much of the lane is left he finishes it first. pushObjectsWithin: rubbish this close gets binned at the end of a lane. endPauseChance: chance of a breather at the end of a lane."
   },
   "dirt": {
     "_help": "How messy a fresh round is. Counts grow with the round number.",
-    "mud": [
-      6,
-      1
-    ],
-    "slime": [
-      3,
-      0.5
-    ],
-    "footprints": [
-      4,
-      0.6
-    ],
-    "drink": [
-      3,
-      0.4
-    ],
-    "crumbs": [
-      4,
-      0.6
-    ],
-    "seaweed": [
-      3,
-      0.5
-    ],
-    "objects": [
-      4,
-      0.5
-    ],
+    "mud": [12, 2],
+    "slime": [6, 1.0],
+    "footprints": [8, 1.2],
+    "drink": [6, 0.8],
+    "crumbs": [8, 1.2],
+    "seaweed": [6, 1.0],
+    "objects": [8, 1.0],
     "maxScale": 2.2
   },
   "rounds": {
     "_help": "winAtPct = how clean counts as done. After each clean the game moves on to the next map in 'maps'. roundSeconds 0 = no time limit.",
-    "winAtPct": 99,
+    "winAtPct": 99.5,
     "roundSeconds": 0,
-    "celebrateSeconds": 6
+    "celebrateSeconds": 6,
+    "countdown": {
+      "_help": "When the floor reaches winAtPct a countdown starts. It must reach 0 for the round to count; any new mess while it runs (a follow, a chaos gift) breaks it. The last slowFrom numbers use slowTicks (seconds each, for 3, 2, 1).",
+      "enabled": true,
+      "from": 10,
+      "tickSeconds": 1,
+      "slowFrom": 3,
+      "slowTicks": [1.7, 2.3, 3]
+    }
+  },
+  "character": {
+    "_help": "How Gaz is drawn on the Gaz cam. mode: 'sprites' (pose images in assets/character/poses/, see the README there; falls back to the illustrated stand-in until idle.png exists), 'model' (rigged 3D Gaz in assets/character/gaz.glb, falls back to sprites), 'standin' (the illustrated SVG). Every mode uses the same state names.",
+    "mode": "sprites",
+    "chatLines": 7,
+    "showRoom": true,
+    "sprites": {
+      "_help": "heightPct = how tall the pose images are drawn, as % of the cam height.",
+      "heightPct": 96
+    },
+    "model": {
+      "_help": "file = the .glb. focus = where the camera aims, 0 feet .. 1 top of head. frame = how much of his height fills the view. jawBone = regex for the beak/jaw bone name. jawOpenDegrees / jawAxisSign = how far and which way it opens with his voice.",
+      "file": "/assets/character/gaz.glb",
+      "fov": 30,
+      "focus": 0.72,
+      "frame": 0.62,
+      "jawBone": "jaw|beak_?low|lower_?beak|mouth",
+      "jawOpenDegrees": 22,
+      "jawAxisSign": 1
+    },
+    "streamer": {
+      "_help": "The streamer brain: how often he reads chat (seconds between reads, min/max), how long he leans in, batched welcomes, how long chat must be quiet before he starts a topic, how often mess reactions come with a line, and when he moans about likes (likes in 10 s).",
+      "readGapSeconds": [7, 14],
+      "readSeconds": 2.2,
+      "greetEverySeconds": 25,
+      "greetJoins": true,
+      "quietSeconds": 60,
+      "messLineChance": 0.7,
+      "likesGrumbleAt": 40,
+      "likesGrumbleEvery": 45
+    }
   }
 }

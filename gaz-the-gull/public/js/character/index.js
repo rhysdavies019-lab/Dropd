@@ -1,0 +1,91 @@
+// The Gaz cam character. One front for every way of drawing him (game.config.json → character.mode):
+//   "sprites"  pose images in assets/character/poses/ brought to life in code (falls back to the stand-in
+//              until an idle pose exists)
+//   "model"    a rigged 3D Gaz from assets/character/gaz.glb (falls back to sprites, then the stand-in)
+//   "standin"  the illustrated layered SVG
+// Everything else (reactions, the streamer brain, the countdown) only ever calls run(state) and say(text),
+// with the state names from states.js, so it never cares which mode is on.
+import { GazCamRoom } from './room.js';
+import { StandInRenderer, SpriteRenderer, ModelRenderer } from './renderers.js';
+import { chain, canonical, DURATION } from './states.js';
+
+export { GazCamRoom };
+
+export class Character {
+  // host: the element the Gaz cam fills. cfg: the "character" block of game.config.json
+  static async create(host, cfg = {}, { log = () => {} } = {}) {
+    const room = new GazCamRoom(host, { chatLines: cfg.chatLines ?? 7, showRoom: cfg.showRoom !== false });
+    const mode = cfg.mode || 'sprites';
+    let r = null;
+    if (mode === 'model') {
+      try { r = await ModelRenderer.create(room.charEl, cfg.model || {}); }
+      catch (e) { log(`character: no 3D model (${e.message || e}), trying sprites`); }
+    }
+    if (!r && (mode === 'model' || mode === 'sprites')) {
+      try { r = await SpriteRenderer.create(room.charEl, cfg.sprites || {}); } catch (e) { log(`character: sprites failed (${e.message || e})`); }
+      if (!r && mode === 'sprites') log('character: no poses in assets/character/poses/ yet, using the illustrated stand-in');
+    }
+    if (!r) r = await StandInRenderer.create(room.charEl);
+    room.host.dataset.renderer = r.name;
+    log(`character: ${r.name}`);
+    return new Character(room, r, cfg);
+  }
+
+  constructor(room, renderer, cfg) {
+    this.room = room; this.r = renderer; this.cfg = cfg;
+    this.state = null; this.run_ = 0;
+    this.speaking = null;
+  }
+  get name() { return this.r.name; }
+  get busy() { return this.r.busy || !!this.speaking; }
+
+  // play a state (any name from states.js, or an old alias). Resolves true when it finished, false if cut off.
+  async run(name, opts = {}) {
+    const want = canonical(name);
+    const st = chain(want).find((s) => this.r.has(s)) || 'idle';
+    this.state = want;
+    const my = ++this.run_;
+    if (want === 'rage' && !this.r.ownFeathers) this.room.burst('feathers', 18);
+    if (want === 'celebrate' || want === 'dance') this.room.burst('confetti', want === 'dance' ? 50 : 70);
+    const ms = opts.ms ?? (name === 'settle' ? 900 : DURATION[want]);
+    const ok = await this.r.play(st, ms, opts);
+    if (my === this.run_) this.state = null;
+    return ok;
+  }
+  cancel() { this.run_++; this.r.cancel(); }
+  setMood(m) { this.mood = m; this.r.setMood(m); this.room.setMood(m); }
+  recoverStep() { return this.r.recoverStep?.() || false; }
+
+  // Gaz says something: subtitle typed out, beak moving in time, a gesture state while he talks.
+  // (Phase 4 swaps the made-up mouth envelope for the real TTS volume: call setTalk(amp) from the audio.)
+  say(text, { gesture = 'talk', ms, interrupt = true } = {}) {
+    if (!text) return Promise.resolve(false);
+    if (this.speaking && !interrupt) return Promise.resolve(false);
+    const words = text.split(/\s+/).length;
+    const dur = ms ?? Math.max(1600, Math.min(7000, words * 330 + 600));
+    this.room.caption(text, dur / 1000);
+    this.stopTalk();
+    // a syllable-ish mouth envelope: open on vowels, shut on gaps and punctuation
+    const chars = [...text];
+    const step = dur / Math.max(1, chars.length);
+    let i = 0;
+    const token = (this.speaking = { text });
+    this.talkTimer = setInterval(() => {
+      const c = chars[Math.floor(i)] || ' ';
+      i += Math.max(1, 70 / step);
+      const amp = /[aeiouyAEIOUY]/.test(c) ? 0.55 + Math.random() * 0.45 : /[.,!?…]/.test(c) ? 0 : /\s/.test(c) ? 0.08 : 0.25;
+      this.r.setTalk(amp);
+      if (i >= chars.length) this.stopTalk();
+    }, 70);
+    this.onSay?.(text);
+    return this.run(gesture, { ms: dur }).then((ok) => { if (this.speaking === token) this.stopTalk(); return ok; });
+  }
+  stopTalk() { clearInterval(this.talkTimer); this.talkTimer = null; this.speaking = null; this.r.setTalk(0); }
+  setTalk(a) { this.r.setTalk(a); }
+
+  // the room bits, passed through
+  addChat(user, text, id) { return this.room.addChat(user, text, id); }
+  highlightChat(id) { this.room.highlightChat(id); }
+  setWanted(name) { this.room.setWanted(name); }
+  burst(kind, n) { this.room.burst(kind, n); }
+}

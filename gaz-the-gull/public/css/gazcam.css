@@ -1,0 +1,77 @@
+/* The Gaz cam: a streamer facecam. Sizes are in % / em of the cam, so it scales with facecam.widthPct. */
+.gazcam { container-type: size; font-size: 4.2cqw; }
+.gc-room { position: absolute; inset: 0; overflow: hidden; background: #0f1020; }
+.gc-room > * { position: absolute; }
+
+/* ---- the room behind him */
+.gc-wall { inset: 0; background:
+  radial-gradient(60% 45% at 78% 30%, rgba(120, 70, 255, .55), transparent 70%),
+  radial-gradient(55% 40% at 12% 18%, rgba(255, 60, 90, .35), transparent 70%),
+  radial-gradient(70% 50% at 50% 100%, rgba(40, 120, 255, .35), transparent 70%),
+  linear-gradient(180deg, #1c1838 0%, #141329 55%, #0d0c1c 100%); }
+.gc-rgb { inset: 0; pointer-events: none; }
+.gc-rgb i { position: absolute; height: 1.2%; left: -5%; right: -5%; border-radius: 99px; filter: blur(2px);
+  background: linear-gradient(90deg, #ff3df2, #7a5cff, #2fd4ff, #7a5cff, #ff3df2); background-size: 200% 100%;
+  box-shadow: 0 0 18px 6px rgba(140, 90, 255, .55); animation: gc-rgb 6s linear infinite; opacity: .9; }
+.gc-rgb i:nth-child(1) { top: 9%; } .gc-rgb i:nth-child(2) { top: 47%; opacity: .55; left: 55%; } .gc-rgb i:nth-child(3) { display: none; }
+@keyframes gc-rgb { to { background-position: 200% 0; } }
+.gc-shelf { right: 3%; top: 14%; width: 22%; height: 15%; border-bottom: .5em solid #2a2238; }
+.gc-shelf::before { content: ''; position: absolute; left: 0; right: 0; top: 42%; border-bottom: .4em solid #2a2238; }
+.gc-plant { position: absolute; right: 18%; bottom: 0; width: 34%; height: 50%; background: radial-gradient(circle at 50% 70%, #2f6b45 0 35%, transparent 36%), radial-gradient(circle at 30% 45%, #3a8253 0 25%, transparent 26%), radial-gradient(circle at 70% 40%, #2c6141 0 24%, transparent 25%); opacity: .8; }
+.gc-bulb { position: absolute; right: 6%; top: -12%; width: 1.2em; height: 1.5em; border-radius: 50% 50% 45% 45%; background: #ffe2a0; box-shadow: 0 0 1.6em .7em rgba(255, 196, 100, .6); }
+.gc-poster { left: 33%; top: 7%; width: 19%; padding: .45em .3em .5em; background: #ede6d0; border: .18em solid #1b1b1f; transform: rotate(-4deg); text-align: center; font-family: 'Bangers', Impact, sans-serif; color: #1b1b1f; box-shadow: 0 0 1.4em rgba(255, 60, 90, .35); opacity: .92; }
+.gc-poster b { display: block; font-size: 1.35em; font-weight: normal; letter-spacing: .05em; line-height: 1; }
+.gc-poster span { display: block; font-size: 1em; line-height: 1.05; margin: .2em 0; word-break: break-all; color: #b3231b; }
+.gc-poster em { display: block; font-style: normal; font-size: .45em; line-height: 1.1; opacity: .8; }
+.gc-live { left: 4%; top: 6%; padding: .05em .45em; font: 2.2em 'Bangers', Impact, sans-serif; letter-spacing: .08em; color: #ffd9d4;
+  border: .12em solid #ff4b3a; border-radius: .35em; text-shadow: 0 0 .25em #ff3b2a, 0 0 .6em #ff3b2a; box-shadow: 0 0 .5em #ff3b2a, inset 0 0 .4em #ff3b2a; animation: gc-neon 4s infinite; }
+@keyframes gc-neon { 0%, 92%, 100% { opacity: 1; } 93% { opacity: .55; } 95% { opacity: 1; } 96% { opacity: .7; } }
+
+/* ---- the monitor with the real chat */
+.gc-monitor { left: -3%; top: 24%; width: 37%; height: 46%; background: #121219; border: .25em solid #050507; border-radius: .5em; box-shadow: 0 0 2.2em rgba(60, 140, 255, .55); transform: perspective(40em) rotateY(14deg); transform-origin: left center; }
+.gc-screen { position: absolute; inset: .25em; background: linear-gradient(180deg, #161b2e, #0d1020); border-radius: .3em; overflow: hidden; padding: .35em .4em; color: #dfe6ff; font: .62em/1.35 system-ui, sans-serif; }
+.gc-screen-head { display: flex; gap: .5em; align-items: center; font-weight: 800; letter-spacing: .04em; margin-bottom: .35em; font-size: 1.1em; }
+.gc-livepill { background: #e5262a; color: #fff; border-radius: .35em; padding: 0 .35em; }
+.gc-chat { list-style: none; margin: 0; padding: 0; }
+.gc-chat li { padding: .14em .25em; border-radius: .25em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; border-bottom: 1px solid rgba(255, 255, 255, .05); }
+.gc-chat li b { font-weight: 800; }
+.gc-chat li.hl { background: rgba(255, 210, 26, .22); box-shadow: inset .2em 0 0 #ffd21a; }
+
+/* ---- Gaz himself */
+.gc-char { inset: 0; }
+.gc-char > svg { position: absolute; width: 98%; left: 8%; top: 13%; height: auto; overflow: visible; }
+.gc-char > img, .gc-char > canvas.gc-model { position: absolute; left: 50%; bottom: 0; height: 100%; width: auto; max-width: none; transform-origin: 50% 100%; }
+
+/* ---- desk, mouse mat, mug, mic in front of him */
+.gc-desk { left: -2%; right: -2%; bottom: 0; height: 15%; background: linear-gradient(180deg, #6b4428 0%, #4e301b 40%, #3b2414 100%); border-top: .22em solid #1b1b1f; box-shadow: 0 -.4em 1.4em rgba(0, 0, 0, .5); }
+.gc-mat { position: absolute; right: 42%; bottom: 22%; width: 34%; height: 60%; background: #17171c; border: .15em solid #050507; border-radius: .6em; transform: perspective(20em) rotateX(38deg); transform-origin: bottom; }
+.gc-mat svg { position: absolute; right: 12%; top: 0; height: 100%; }
+.gc-mug { position: absolute; right: 7%; bottom: 34%; width: 13%; transition: transform .5s cubic-bezier(.3, 1.6, .5, 1); transform-origin: 30% 100%; }
+.gc-mug svg { width: 100%; display: block; }
+.gc-mic { left: 17%; bottom: 3%; width: 24%; transform: scaleX(-1) rotate(-6deg); }
+.gc-mic svg { width: 100%; display: block; filter: drop-shadow(0 0 .5em rgba(60, 140, 255, .4)); }
+.gc-particles { inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+/* ---- subtitles */
+.gc-caption { left: 5%; right: 5%; bottom: 15%; text-align: center; opacity: 0; transition: opacity .25s; }
+.gc-caption.on { opacity: 1; }
+.gc-caption span { display: inline-block; max-width: 100%; padding: .2em .55em; border-radius: .4em; background: rgba(10, 10, 16, .78); color: #fff; font: 1.08em/1.25 'Patrick Hand', system-ui, sans-serif; border: .1em solid rgba(255, 255, 255, .15); }
+
+/* ---- webcam frame */
+.gc-frame { inset: 0; pointer-events: none; box-shadow: inset 0 0 3em rgba(0, 0, 0, .55); }
+.gc-frame i { position: absolute; width: 9%; height: 7%; border: .22em solid rgba(255, 255, 255, .85); }
+.gc-frame .tl { left: 3%; top: 3%; border-right: 0; border-bottom: 0; } .gc-frame .tr { right: 3%; top: 3%; border-left: 0; border-bottom: 0; }
+.gc-frame .bl { left: 3%; bottom: 3%; border-right: 0; border-top: 0; } .gc-frame .br { right: 3%; bottom: 3%; border-left: 0; border-top: 0; }
+.gc-rec { position: absolute; right: 6%; top: 4.5%; font: 1.25em 'Bangers', Impact, sans-serif; letter-spacing: .06em; color: #fff; text-shadow: 0 .08em 0 #000; }
+.gc-rec b { color: #ff3b3b; font-weight: normal; animation: rec 1.2s infinite; }
+.gc-meta { position: absolute; right: 6%; bottom: 4.5%; font: 700 .7em ui-monospace, monospace; color: rgba(255, 255, 255, .85); text-shadow: 0 1px 0 #000; }
+
+/* ---- moods */
+.gc-room.mood-stressed .gc-wall { filter: hue-rotate(-40deg) saturate(1.2); }
+.gc-room.mood-chaos .gc-wall { filter: hue-rotate(-95deg) saturate(1.6) brightness(1.05); animation: gc-chaos .35s steps(2) infinite; }
+.gc-room.mood-chaos .gc-rgb i { background: linear-gradient(90deg, #ff2a2a, #ff7a1a, #ff2a2a); box-shadow: 0 0 18px 6px rgba(255, 50, 30, .6); animation-duration: 1s; }
+.gc-room.mood-chaos .gc-mug { transform: rotate(-78deg) translate(-10%, 10%); }
+.gc-room.mood-chaos .gc-poster { transform: rotate(9deg); }
+@keyframes gc-chaos { 50% { filter: hue-rotate(-95deg) saturate(1.6) brightness(.85); } }
+.gc-room.gc-noroom .gc-wall, .gc-room.gc-noroom .gc-rgb, .gc-room.gc-noroom .gc-shelf, .gc-room.gc-noroom .gc-poster, .gc-room.gc-noroom .gc-live, .gc-room.gc-noroom .gc-desk, .gc-room.gc-noroom .gc-mic { display: none; }
+@keyframes rec { 50% { opacity: .25; } }

@@ -68,11 +68,18 @@ export const WING_POSES = {
   pumpUp:    { l: [165, 8],   r: [-165, -8] },
   pumpDown:  { l: [70, -100], r: [-70, 100] },
   grip:      { l: [178, -12], r: [-178, 12] },
+  point:     { l: [18, -16],  r: [-96, -8] },
+  wave:      { l: [18, -16],  r: [-150, -30] },
+  wave2:     { l: [18, -16],  r: [-140, -62] },
+  palm:      { l: [18, -16],  r: [-150, -70] },
+  droop:     { l: [6, -4],    r: [-6, 8] },
+  gesture:   { l: [18, -16],  r: [-60, -40] },
 };
 
 export class GazRig {
-  constructor(svg, { onEvent = () => {}, gameDir = { x: -0.6, y: -0.8 } } = {}) {
+  constructor(svg, { onEvent = () => {}, gameDir = { x: -0.6, y: -0.8 }, streamer = false } = {}) {
     this.svg = svg;
+    this.streamer = streamer;        // streamer desk: no corkboard, no desk/chips/can/duck (the Gaz cam draws its own room)
     this.onEvent = onEvent;
     this.gameDir = gameDir; // direction from Gaz toward the game, for glances
     this.el = {};
@@ -100,6 +107,11 @@ export class GazRig {
       const [px, py] = c.dataset.pivot.split(' ').map(Number);
       this.chipBase[i] = { px, py };
     }
+    if (streamer) {
+      for (const id of ['corkboard', 'desk']) if (this.el[id]) this.el[id].style.display = 'none';
+      this.props.chips = Array(12).fill(false);
+      this.props.canDown = true;
+    }
     this.last = performance.now();
     this.ready = true;
     const loop = (now) => { this.tick(Math.min(0.05, (now - this.last) / 1000)); this.last = now; this.raf = requestAnimationFrame(loop); };
@@ -125,7 +137,7 @@ export class GazRig {
     if (this.mood === 'stressed') Object.assign(v, { lidTop: 0.42, browDroop: -3, browY: 10, sweat: 1, pupilScale: 0.92 });
     if (this.mood === 'chaos') Object.assign(v, { lidTop: 0.3, lidBot: 0.05, browDroop: -8, browY: 6, sweat: 1, pupilScale: 0.85, featherStand: 0.35 });
     const w = this.props.headsetWonky;
-    Object.assign(v, { headsetRot: -13 * w, headsetX: -8 * w, headsetY: 14 * w, ruffle: this.props.ruffle, canTip: this.props.canDown ? 1 : 0, spill: this.props.canDown ? 1 : 0 });
+    Object.assign(v, { headsetRot: -13 * w, headsetX: -8 * w, headsetY: 14 * w, ruffle: this.props.ruffle, canTip: this.props.canDown && !this.streamer ? 1 : 0, spill: this.props.canDown && !this.streamer ? 1 : 0 });
     return v;
   }
   rest(k = 6, except = []) {
@@ -202,7 +214,7 @@ export class GazRig {
       this.props.ruffle = 1;
       if (!this.props.tuftsMissing) { this.props.tuftsMissing = true; this.featherBurst(10, 'head'); }
       if (this.props.chips.some(Boolean)) this.flingChips();
-      if (!this.props.canDown) { this.props.canDown = true; this.onEvent('clang'); }
+      if (!this.props.canDown && !this.streamer) { this.props.canDown = true; this.onEvent('clang'); }
     }
     this.onEvent('mood', { level, prev });
     if (!this.busy) this.rest(4);
@@ -215,7 +227,7 @@ export class GazRig {
     if (missing >= 0) { this.restoreChip(missing); return true; }
     if (p.tuftsMissing && this.mood !== 'chaos') { p.tuftsMissing = false; this.onEvent('pop'); return true; }
     if (this.mood === 'calm') {
-      if (p.canDown) { p.canDown = false; this.onEvent('clink'); this.rest(5); return true; }
+      if (p.canDown && !this.streamer) { p.canDown = false; this.onEvent('clink'); this.rest(5); return true; }
       if (p.headsetWonky > 0) { p.headsetWonky = 0; this.rest(4); return true; }
       if (p.ruffle > 0) { p.ruffle = 0; this.rest(2); return true; }
     }
@@ -333,6 +345,7 @@ export class GazRig {
     if (T.eat <= 0) {
       T.eat = rand(16, 34);
       if (this.chipsLeft() > 0) this.run('eat_chip');
+      else if (this.streamer) this.run('read_chat', { ms: rand(1200, 2000) });
     }
   }
 
@@ -663,6 +676,28 @@ export const STATES = {
     rig.wings('rest', 7);
   },
 
+  // the countdown dance: side-to-side head bop on the beat, wings out, smug grin, little hops.
+  // Loops until ms runs out (the countdown cancels it when someone ruins the floor).
+  async dance(rig, ctx) {
+    rig.pose({ grin: 1, lidTop: 0.4, lidBot: 0.3, eyeScale: 1.02, browY: 4, browDroop: 4, jaw: 0.2, turn: 0.4, featherStand: 0.3 }, 8);
+    rig.flags.dance = true;
+    rig.onEvent('celebrate');
+    const end = performance.now() + (ctx.opts.ms || 6000);
+    const beat = ctx.opts.beat || 420;
+    let side = 1, n = 0;
+    while (performance.now() < end) {
+      rig.pose({ headRot: 9 * side, gazX: 10 * side, turn: 0.4 + side * 0.45, pupilX: side * 0.5, jaw: n % 4 === 0 ? 0.45 : 0.15 }, 12);
+      if (n % 2 === 0) { rig.wings(side > 0 ? 'pumpUp' : 'pumpDown', 16, 'l'); rig.wings(side > 0 ? 'pumpDown' : 'pumpUp', 16, 'r'); }
+      else rig.wings('wave', 14, side > 0 ? 'r' : 'l');
+      if (n % 4 === 1) bounceDuck(rig, 50, 0.15);
+      side = -side; n++;
+      await ctx.wait(beat);
+    }
+    rig.flags.dance = false;
+    rig.pose({ grin: 0, headRot: 0, gazX: 0, turn: 0, jaw: 0 }, 5);
+    rig.wings('rest', 7);
+  },
+
   // steals a chip, smug half-lidded grin
   async happy(rig, ctx) {
     if (rig.chipsLeft() > 0) await eatChip(rig, ctx, true);
@@ -682,10 +717,110 @@ export const STATES = {
     rig.pose({ gazScale: 1, gazY: 0, headRot: 0, headY: 0 }, 4);
   },
 
+  // ---------------------------------------------------------------- streamer states (the Gaz cam)
+  // talking to camera: faces the viewers, beak driven by setTalk(), the odd wing gesture
+  async talk(rig, ctx) {
+    rig.rest(5);
+    rig.pose({ turn: 0.95, pupilX: 0.55, pupilY: 0.1, lidTop: 0.38, lidBot: 0.12, browY: 8, browDroop: 1, headRot: -1 }, 5);
+    const end = performance.now() + (ctx.opts.ms || 2500);
+    let n = 0;
+    while (performance.now() < end) {
+      if (n++ % 3 === 1) rig.wings('gesture', 7, 'r'); else rig.wings('rest', 5, 'r');
+      rig.pose({ headRot: rand(-3, 3), browRaiseL: rand(-6, 2), browRaiseR: rand(-6, 2), headY: rand(-4, 4) }, 5);
+      await ctx.wait(rand(450, 800));
+    }
+    rig.wings('rest', 6, 'r');
+    rig.pose({ browRaiseL: 0, browRaiseR: 0, headRot: 0, headY: 0 }, 4);
+  },
+
+  // reading chat: leans in towards the monitor beside him and squints at it
+  async read_chat(rig, ctx) {
+    rig.rest(5);
+    rig.pose({ gazScale: 1.05, gazY: 12, gazX: 18, headRot: 6, headY: 8, turn: 0.15, lidTop: 0.66, lidBot: 0.38, browY: 24, browDroop: -5, pupilX: -0.75, pupilY: 0.2 }, 4);
+    rig.onEvent('lean');
+    const end = performance.now() + (ctx.opts.ms || 2600);
+    while (performance.now() < end) {          // eyes track along the line he's reading
+      rig.pose({ pupilX: -0.9 }, 2.5); await ctx.wait(500);
+      rig.pose({ pupilX: -0.6 }, 2.5); await ctx.wait(500);
+    }
+    rig.pose({ gazScale: 1, gazY: 0, gazX: 0, headRot: 0, headY: 0 }, 4);
+  },
+
+  async laugh(rig, ctx) {
+    rig.pose({ grin: 1, turn: 0.9, pupilX: 0.5, lidTop: 0.55, lidBot: 0.45, lidDroop: 0, browY: 4, browDroop: 6, headRot: -6, headY: -8, featherStand: 0.3 }, 9);
+    rig.onEvent('laugh');
+    const end = performance.now() + (ctx.opts.ms || 2200);
+    let up = false;
+    while (performance.now() < end) {
+      up = !up;
+      rig.pose({ jaw: up ? 0.8 : 0.25, headY: up ? -12 : -2, gazY: up ? -4 : 2 }, 22);
+      await ctx.wait(140);
+    }
+    rig.pose({ grin: 0, jaw: 0, headRot: 0, headY: 0, gazY: 0 }, 5);
+  },
+
+  // calling someone out: points straight down the camera, narrowed eyes
+  async point(rig, ctx) {
+    rig.rest(6);
+    rig.pose({ turn: 1, pupilX: 0.55, pupilY: 0.05, lidTop: 0.5, lidBot: 0.26, browY: 18, browDroop: -8, headRot: -4, gazScale: 1.04, wrX: -40, wrY: -10 }, 9);
+    rig.wings('point', 14, 'r');
+    rig.onEvent('point');
+    await ctx.wait(260);
+    await rig.tween({ headY: 6 }, 120, 'out'); await rig.tween({ headY: 0 }, 200, 'inOut');    // little jab
+    await ctx.wait(ctx.opts.ms || 1800);
+    rig.pose({ wrX: 0, wrY: 0, gazScale: 1 }, 6);
+    rig.wings('rest', 6, 'r');
+  },
+
+  // deadpan: dead still, straight down the lens, says nothing
+  async deadpan(rig, ctx) {
+    rig.flags.noBlink = true;
+    rig.rest(5);
+    rig.pose({ turn: 1, pupilX: 0.55, pupilY: 0.08, lidTop: 0.6, lidBot: 0.22, lidDroop: 0, browY: 20, browDroop: 0, jaw: 0, headRot: 0, headY: 0 }, 6);
+    rig.wings('rest', 6);
+    await ctx.wait(ctx.opts.ms || 2400);
+    rig.flags.noBlink = false;
+  },
+
+  async shock(rig, ctx) { await STATES.disbelief(rig, ctx); },
+  async rage(rig, ctx) { await STATES.meltdown(rig, ctx); },
+
+  async wave(rig, ctx) {
+    rig.rest(6);
+    rig.pose({ turn: 0.95, pupilX: 0.5, grin: 0.7, lidTop: 0.42, browY: 6, wrX: -20, wrY: -40 }, 8);
+    const end = performance.now() + (ctx.opts.ms || 1800);
+    let a = false;
+    while (performance.now() < end) { a = !a; rig.wings(a ? 'wave' : 'wave2', 12, 'r'); await ctx.wait(240); }
+    rig.pose({ grin: 0, wrX: 0, wrY: 0 }, 6);
+    rig.wings('rest', 6, 'r');
+  },
+
+  async facepalm(rig, ctx) {
+    rig.rest(6);
+    rig.pose({ headRot: 8, headY: 18, turn: 0.6, lidTop: 0.85, lidBot: 0.3, browDroop: 8, wrX: -30, wrY: -60 }, 7);
+    rig.wings('palm', 10, 'r');
+    rig.onEvent('facepalm');
+    await ctx.wait(ctx.opts.ms || 2000);
+    rig.pose({ headRot: 0, headY: 0, wrX: 0, wrY: 0 }, 5);
+    rig.wings('rest', 6, 'r');
+  },
+
+  // slumps down in the chair (the streamer version of collapsing)
+  async slump(rig, ctx) {
+    rig.rest(5);
+    rig.pose({ gazY: 70, gazRot: 3, headRot: 10, headY: 20, lidTop: 0.75, lidBot: 0.15, browDroop: 10, browY: 16, turn: 0.7, pupilX: 0.4, pupilY: 0.5, jaw: 0.15, featherStand: 0 }, 4);
+    rig.wings('droop', 5);
+    rig.onEvent('slump');
+    await ctx.wait(ctx.opts.ms || 2600);
+    rig.pose({ gazY: 0, gazRot: 0, headRot: 0, headY: 0 }, 3);
+    rig.wings('rest', 4);
+  },
+
   async eat_chip(rig, ctx) { await eatChip(rig, ctx, false); rig.rest(5); },
 };
 
 function bounceDuck(rig, height, squash) {
+  if (rig.streamer) return;
   rig.onEvent('squeak');
   rig.tween({ duckSquash: squash }, 70, 'out')
     .then(() => rig.tween({ duckSquash: -squash * 0.6, duckY: -height, duckRot: rand(-14, 14) }, 220, 'out'))

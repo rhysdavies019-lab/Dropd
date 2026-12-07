@@ -69,7 +69,9 @@
   },
 
   "follows": {
-    "_help": "Each follow adds a little rubber duckling that waddles after Gaz. Cosmetic only.",
+    "_help": "Each follow drops messUnits of mud (the same units as the DIRT LEFT number) on the floor and adds a little rubber duckling that waddles after Gaz. A follow during the win countdown breaks it. Set messUnits 0 for no mud.",
+    "messUnits": 100,
+    "messType": "mud",
     "ducklings": true,
     "max": 10
   },

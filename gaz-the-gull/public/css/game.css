@@ -18,9 +18,8 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden; cursor
 #banner.hide { transition: opacity .4s; opacity: 0 !important; }
 @keyframes banner-in { from { opacity: 0; transform: scale(.2) rotate(-8deg); } to { opacity: 1; transform: scale(1) rotate(-3deg); } }
 
-#facecam { position: absolute; border: 7px solid #1b1b1f; border-radius: 26px; overflow: hidden; background: #e7e1d6; box-shadow: 0 8px 0 #1b1b1f; }
+#facecam { position: absolute; border: 7px solid #1b1b1f; border-radius: 26px; overflow: hidden; background: #0f1020; box-shadow: 0 8px 0 #1b1b1f, 0 0 40px rgba(120, 80, 255, .35); z-index: 20; }
 #facecam-inner { position: absolute; inset: 0; }
-#facecam-inner svg { width: 100%; height: 100%; display: block; }
 #facecam-label { position: absolute; left: 12px; top: 10px; padding: 2px 12px; border-radius: 12px; background: #e53b3b; color: #fff; font: 22px 'Bangers', Impact, sans-serif; letter-spacing: 1.5px; border: 3px solid #1b1b1f; }
 #facecam-label::before { content: '● '; color: #fff; animation: rec 1.2s infinite; }
 @keyframes rec { 50% { opacity: .2; } }
@@ -94,3 +93,14 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden; cursor
 #giftlist.rotate .gl-item { animation: card-in .35s cubic-bezier(.2,1.5,.4,1); }
 #giftlist.scroll .gl-track { display: inline-flex; gap: 40px; white-space: nowrap; animation: ticker var(--dur, 30s) linear infinite; }
 @keyframes ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+/* the win countdown: a huge number in the middle of the screen, shaking harder from 3 */
+#countdown { position: absolute; left: 0; right: 0; top: 560px; text-align: center; font: 420px/1 'Bangers', Impact, sans-serif; color: #fff;
+  -webkit-text-stroke: 14px #1b1b1f; paint-order: stroke fill; text-shadow: 0 18px 0 #1b1b1f; opacity: 0; pointer-events: none; z-index: 30; }
+#countdown.on { opacity: 1; }
+#countdown.on.pop { animation: cd-pop .8s cubic-bezier(.2, 1.7, .4, 1) both; }
+#countdown.slow { color: #ff4b3a; font-size: 520px; }
+#countdown.slow.pop { animation-name: cd-pop-slow; }
+@keyframes cd-pop { from { transform: scale(1.8); opacity: 0; } 40% { opacity: 1; } to { transform: scale(1); } }
+@keyframes cd-pop-slow { 0% { transform: scale(2.4) rotate(-6deg); opacity: 0; } 30% { opacity: 1; transform: scale(.95) rotate(3deg); }
+  45% { transform: scale(1.05) rotate(-2deg); } 60% { transform: scale(1) rotate(1deg) translateX(-6px); } 75% { transform: translateX(6px); } 100% { transform: scale(1) rotate(0); } }

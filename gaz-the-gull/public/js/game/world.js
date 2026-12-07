@@ -199,6 +199,7 @@ export function buildWorld(scene, cfg, mapDef = {}) {
     tick(dt, cam) { for (const f of tickers) f(dt, cam); },
     group: world, lights, floorY, floorGeo, name: M.name || 'Pool',
     pool: { x0, x1, z0, z1, W, L },
+    slope: { z0: z0 + L * M.slopeStart, z1: z0 + L * M.slopeEnd },   // where the floor slopes from the shallow end down to the deep end
     steps, pois,
     walkable: (x, z, m = 0.45) => x > x0 + m && x < x1 - m && z > z0 + m && z < z1 - m && !(x > steps.x0 - m && z < steps.z1 + m),
     dispose() {

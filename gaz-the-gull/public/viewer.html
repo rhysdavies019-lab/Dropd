@@ -1,19 +1,84 @@
 <!doctype html>
-<html><head><meta charset="utf-8"><title>Gaz viewer</title>
+<html><head><meta charset="utf-8"><title>Gaz cam viewer</title>
 <link rel="stylesheet" href="/css/fonts.css">
-<style>body{margin:0;background:#7cc6dc;font-family:sans-serif} #stage{width:600px;height:690px} #stage svg{width:100%;height:100%;display:block}
-#btns{position:fixed;top:4px;right:4px;display:flex;flex-direction:column;gap:3px}</style></head>
-<body><div id="stage"></div><div id="btns"></div>
+<link rel="stylesheet" href="/css/gazcam.css">
+<script type="importmap">{ "imports": { "three": "/vendor/three/build/three.module.js", "three/addons/": "/vendor/three/examples/jsm/" } }</script>
+<style>
+  body { margin: 0; background: #2b2d3a; font-family: system-ui, sans-serif; color: #eee; display: flex; gap: 18px; padding: 16px; }
+  #cam { width: 432px; height: 475px; position: relative; border: 7px solid #1b1b1f; border-radius: 26px; overflow: hidden; flex: none; box-shadow: 0 0 40px rgba(120, 80, 255, .35); }
+  #side { display: flex; flex-direction: column; gap: 10px; max-width: 420px; }
+  h3 { margin: 6px 0 2px; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: #aab; }
+  .row { display: flex; flex-wrap: wrap; gap: 5px; }
+  button { background: #3d4054; color: #fff; border: 1px solid #555a73; border-radius: 6px; padding: 5px 9px; cursor: pointer; font: inherit; font-size: 13px; }
+  button:hover { background: #50546d; }
+  input { flex: 1; background: #1d1f2a; color: #fff; border: 1px solid #555a73; border-radius: 6px; padding: 5px 8px; }
+  #info { font-size: 12px; color: #aab; }
+  body.shot #side { display: none; } body.shot { padding: 0; background: transparent; }
+  #label { position: absolute; left: 0; right: 0; top: -2px; text-align: center; z-index: 99; font: 26px 'Bangers', Impact, sans-serif; color: #ffd21a; -webkit-text-stroke: 4px #000; paint-order: stroke fill; display: none; }
+  body.shot #label { display: block; }
+</style></head>
+<body>
+<div id="cam"><div id="label"></div></div>
+<div id="side">
+  <div id="info">loading…</div>
+  <h3>States</h3><div class="row" id="states"></div>
+  <h3>Mood</h3><div class="row" id="moods"></div>
+  <h3>Say something</h3>
+  <div class="row"><input id="say" value="Cheers for the follow Dave... and cheers for the MUD."><button id="say-go">say</button></div>
+  <h3>Chat on his monitor</h3>
+  <div class="row"><input id="chat" value="gaz you missed a bit lol"><button id="chat-go">send as viewer</button></div>
+  <h3>Streamer brain</h3>
+  <div class="row" id="brain"></div>
+</div>
 <script type="module">
-import { GazRig, STATE_NAMES } from '/js/gaz-rig.js';
-const svgText = await (await fetch('/assets/character/gaz.svg')).text();
-document.getElementById('stage').innerHTML = svgText;
+import { Character } from '/js/character/index.js';
+import { STATES } from '/js/character/states.js';
+import { Streamer } from '/js/character/streamer.js';
+
+const params = new URLSearchParams(location.search);
+if (params.has('shot')) document.body.classList.add('shot');
+const cfg = await (await fetch('/api/config')).json();
+const ccfg = { ...(cfg.character || {}), ...(params.get('mode') ? { mode: params.get('mode') } : {}) };
+const host = document.createElement('div'); host.style.cssText = 'position:absolute;inset:0';
+document.getElementById('cam').prepend(host);
 await document.fonts.ready;
-const rig = window.rig = new GazRig(document.querySelector('#stage svg'), { onEvent: (e) => console.log('event', e) });
-for (const n of [...STATE_NAMES, 'calm', 'stressed', 'chaos', 'recover']) {
-  const b = document.createElement('button'); b.textContent = n;
-  b.onclick = () => ['calm','stressed','chaos'].includes(n) ? rig.setMood(n) : n === 'recover' ? rig.recoverStep() : rig.run(n);
-  document.getElementById('btns').appendChild(b);
-}
+const gaz = window.gaz = await Character.create(host, ccfg, { log: (t) => console.log(t) });
+document.getElementById('info').textContent = `mode: ${ccfg.mode || 'sprites'} → drawing with: ${gaz.name}`;
+// a stand-in for the game's reactions/agent so the brain can run here on its own
+const fakeReactions = { t: 0, current: null, readChat: () => true };
+const brain = window.brain = new Streamer({ character: gaz, reactions: fakeReactions, agent: {}, cfg: { ...(ccfg.streamer || {}), readGapSeconds: [2, 3] }, log: (t) => console.log(t) });
+let last = performance.now();
+setInterval(() => { const now = performance.now(); const dt = (now - last) / 1000; last = now; fakeReactions.t += dt; brain.update(dt); }, 100);
+
+const users = ['DaveFromDudley', 'sue_xo', 'mudlord99', 'Kev', 'PoolQueen', 'gullwatcher'];
+const sample = ['first', 'lol he slipped 😂', 'are you an AI?', 'how long does a pool take', 'gaz you missed a bit', 'hiya gaz', 'wwwwwwwwww', 'what is your favourite end of the pool?', 'this is so relaxing'];
+for (let i = 0; i < 5; i++) gaz.addChat(users[i], sample[i]);
+gaz.setWanted('mudlord99');
+
+const add = (row, label, fn) => { const b = document.createElement('button'); b.textContent = label; b.onclick = fn; document.getElementById(row).append(b); };
+for (const s of STATES) add('states', s, () => { if (s === 'read_chat') gaz.highlightChat(gaz.room.messages.at(-1)?.id); gaz.run(s); });
+for (const m of ['calm', 'stressed', 'chaos']) add('moods', m, () => gaz.setMood(m));
+document.getElementById('say-go').onclick = () => gaz.say(document.getElementById('say').value);
+document.getElementById('chat-go').onclick = () => brain.chat({ nickname: users[Math.floor(Math.random() * users.length)], text: document.getElementById('chat').value });
+add('brain', 'random chat', () => brain.chat({ nickname: users[Math.floor(Math.random() * users.length)], text: sample[Math.floor(Math.random() * sample.length)] }));
+add('brain', '3 joins', () => { for (const u of users.slice(0, 3)) brain.join({ nickname: u }); brain.nextGreet = 0; });
+add('brain', 'follow', () => { brain.follow({ nickname: 'Kev' }); brain.nextGreet = 0; });
+add('brain', 'like spam', () => { brain.lastLikesMoan = -999; brain.likes(60); });
+add('brain', 'quiet 60s', () => { brain.lastActivity = -999; });
+add('brain', 'big mess', () => brain.reacted({ team: 'chaos', tier: 'big', rank: 3, nickname: 'mudlord99' }) || gaz.run('shock'));
+add('brain', 'countdown', async () => {
+  brain.countdownStart();
+  for (let n = 10; n > 0; n--) { await new Promise((r) => setTimeout(r, n > 3 ? 1000 : [3000, 2300, 1700][n - 1])); if (brain.countdown !== 'on') return; brain.countdownTick(n - 1); }
+  brain.countdownDone();
+});
+add('brain', 'ruin it on 2', () => { brain.countdown = 'on'; brain.countdownBroken({ nickname: 'mudlord99' }, 2); });
+
+// for screenshots: ?shot&state=laugh plays one state and labels it
+window.show = async (state, { label = state, ms = 60000 } = {}) => {
+  document.getElementById('label').textContent = label.toUpperCase();
+  if (state === 'read_chat') gaz.highlightChat(gaz.room.messages.at(-1)?.id); else gaz.highlightChat(null);
+  gaz.run(state, { ms });
+};
 window.viewerReady = true;
-</script></body></html>
+</script>
+</body></html>

@@ -1,6 +1,6 @@
 // TikTok LIVE connection (read-only).
 // Connects to your LIVE by username, turns TikTok's messages into simple viewer events
-// ({ type: 'gift' | 'follow' | 'like' | 'chat' | 'share', user, nickname, ... }) and reconnects on its own if the
+// ({ type: 'gift' | 'follow' | 'like' | 'chat' | 'share' | 'join', user, nickname, ... }) and reconnects on its own if the
 // connection drops. It never sends anything to TikTok: no chat messages, no likes, nothing.
 // It opens its own connection, so it runs alongside TikFinity without touching it.
 import { EventEmitter } from 'events';
@@ -160,6 +160,7 @@ export class TikTokLink extends EventEmitter {
     conn.on('like', mine((d) => this.out('like', d, { likes: num(d.likeCount ?? d.count, 1), totalLikes: num(d.totalLikeCount ?? d.total, 0) })));
     conn.on('follow', mine((d) => this.out('follow', d, {})));
     conn.on('share', mine((d) => this.out('share', d, {})));
+    conn.on('member', mine((d) => this.out('join', d, {})));   // someone joined the LIVE (Gaz greets them in batches)
   }
 
   // gifts: TikTok sends a streak as a run of messages with a rising repeatCount, then one more with repeatEnd.

@@ -13,7 +13,7 @@ export const SEQUENCES = {
       { id: 'clock-it',      fp: ['stop_stare'],           rig: ['stare'] },
       { id: 'tut',           fp: ['head_shake'],           rig: ['side_eye', 'settle'] },
       { id: 'wait-what',     fp: ['double_take'],          rig: ['freeze', 'side_eye'] },
-      { id: 'unbothered',    fp: ['glance'],               rig: ['eat_chip'] },
+      { id: 'unbothered',    fp: ['glance'],               rig: ['deadpan'] },
       { id: 'sigh',          fp: ['sigh'],                 rig: ['stare', 'settle'] },
     ],
     medium: [
@@ -140,6 +140,7 @@ export class Reactions {
     this.restUntil = this.t + dur + 1.2;          // a moment of scrubbing before the next small reaction
     this.runRig(r.seq.rig, r.rank >= 3);
     this.log(`Gaz reacts: ${r.seq.id} (${r.team} ${r.tier})`);
+    this.onPlay?.(r);
   }
 
   async runRig(states, settle) {
@@ -154,12 +155,13 @@ export class Reactions {
   }
 
   // reading chat: glance at the corner, slow right down for a moment
-  readChat(seconds) {
+  // quiet: the first-person body only (the streamer brain runs the Gaz cam itself)
+  readChat(seconds, { quiet = false } = {}) {
     if (this.current && this.t < this.current.until) return false;
     const dur = this.agent.react(['read_chat'], null, seconds);
     this.current = { rank: 0, until: this.t + dur };
     const rig = this.getRig();
-    if (rig && !rig.busy) { ++this.rigRun; rig.run('reading_chat'); }
+    if (!quiet && rig && !rig.busy) { ++this.rigRun; rig.run('read_chat'); }
     return true;
   }
 

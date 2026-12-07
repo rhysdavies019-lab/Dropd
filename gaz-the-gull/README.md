@@ -133,6 +133,59 @@ The server connects to your TikTok LIVE by username (`TIKTOK_USERNAME` in `.env`
   - "new session log" in the panel starts a fresh one.
 - **Testing without going live:** `TIKTOK_SIMULATE=1` in `.env` replaces TikTok with pretend viewers, including streaks and an unknown gift. Add `TIKTOK_SIMULATE_DROP=20` to drop the connection every 20 s and watch it reconnect.
 
+## How Gaz cleans: lanes, like mowing a lawn
+
+He splits the floor into sections: shallow end, slope, deep end, then a strip along each side wall. He finishes one section before walking to the nearest dirty one.
+
+- **Lanes.** In each section he pushes the scrubber in straight lanes from wall to wall. Each lane overlaps the last by about 20%. At the end of a lane he does one smooth 180° turn and comes back down the next. The camera faces down the lane, with a small sway and a slight wobble in the line.
+- **Missed strips.** Now and then he steps over too far and leaves a thin strip. At the end of the section he looks back and does short passes over what he missed. If a lot is still dirty, he does one full second pass with the lanes offset by half a lane.
+- **Stubborn stains.** If a spot is still dirty after a lane goes over it, he stops and scrubs it back and forth, then rejoins the lane.
+- **New gift mess.** He glances over. Big mess, he goes to deal with it now (finishing the lane first if it's nearly done). Small mess, he carries on and comes back later.
+- **Rubbish.** Cans, ducks and the boot get pushed to a bin at the end of a lane, never in the middle of one.
+- **Breathers.** Sometimes he stops at the end of a lane to look up, stretch, or glance at the camera.
+
+All of it is tunable in the `cleaning` block of `game.config.json` (each setting is explained in `_notes`). To check the pattern, tick **show the lane plan on the floor** in the panel (best seen with Overview), or open `/game?lanes=1`. Turn it off before you go live.
+
+## The countdown
+
+When the floor is clean (`rounds.winAtPct`), a big countdown starts from 10. From 3 it slows right down and goes red. It has to reach 0 for the round to count. Gaz stops mopping and dances through it.
+
+Any new mess while it's running breaks it: a follow (each one drops about 100 units of mud), a chaos gift, rubbish dropped in. Gaz loses it, and the closer it got, the angrier he gets ("WE WERE ON TWO!"). Then he goes back to cleaning, and the countdown starts again when the floor is clean again.
+
+Settings: `rounds.countdown` (from, tick length, how many slow ticks, `enabled`) and `follows.messUnits` in `gifts.config.json` (0 = follows drop no mud). In the panel, **Start the countdown** tests it without cleaning the whole pool.
+
+## The Gaz cam: Gaz the streamer
+
+The Gaz cam is a streamer's facecam, 40% of the screen width, in a webcam frame. Gaz sits at his streaming desk: podcast mic on a boom arm, headset, RGB-lit room, a neon LIVE sign, the WANTED poster, a GAZ THE GULL mug, a lightning-bolt mouse mat, and a monitor showing the real live chat. The AI CHARACTER tag stays on.
+
+**What he does** (`public/js/character/streamer.js`):
+
+- **Reads chat.** In LIVE mode, real TikTok comments appear on his monitor. Every 7 to 14 seconds he leans in and squints at one (it lights up on the monitor), then turns to camera and answers it by name:
+  - laughs at funny messages;
+  - deadpan stare at silly ones;
+  - points at the camera when someone calls him out;
+  - answers questions.
+  
+  If someone asks whether he's real, he says honestly that he's an AI character.
+- **Greets in batches.** About every 25 seconds he welcomes everyone who joined or followed since the last greeting ("Welcome in Dave, Sue and 3 more").
+- **Gets annoyed.**
+  - Mess landing gets a line to go with the reaction ("I literally JUST cleaned there!").
+  - Like spam gets a moan ("Stop tapping the screen, you're smudging my pool").
+  - The countdown breaking gets the full meltdown.
+- **Fills the quiet.** If nothing happens for 60 seconds, he starts something himself: moaning about the pool, asking chat a question, or a running bit.
+- **Never begs.** He never asks for gifts, likes or follows and never explains what gifts do. Any line that does is blocked (`isBegging` in `lines.js`; it will screen the Claude-written lines in Phase 4 too).
+- **Still plays.** While he reads chat, the first-person mopping slows down. Gift reactions take priority over chat.
+
+His lines are in `public/js/character/lines.js` (Phase 4 adds Claude-written lines and a real voice). Settings are in `character.streamer`.
+
+**How he's drawn**: `character.mode` in `game.config.json`:
+
+- `"sprites"` (default): pose images in `assets/character/poses/`, one per state. The poses README lists the file names and the optional beak-open and blink frames. The game animates them itself: breathing, head sway, blinks, beak in time with speech, squash-and-stretch and a cross-fade between poses, feathers when he rages, confetti when he celebrates. Until `idle.png` exists it uses the illustrated stand-in.
+- `"model"`: a rigged 3D Gaz in `assets/character/gaz.glb`, rendered with three.js in the Gaz cam with its own camera, a warm key light and the blue monitor glow. Animation clips are played by state name and cross-fade. A missing clip falls back to idle. The jaw/beak bone opens with his voice. Camera framing and the jaw bone name are in `character.model`.
+- `"standin"`: the illustrated SVG.
+
+Every mode uses the same states: `idle, talk, read_chat, laugh, point, shock, rage, celebrate, deadpan`, plus `dance, wave, side_eye, facepalm, slump, nod`, which fall back to one of the core nine. So nothing else in the game cares which mode is on. To see every state, open `/viewer`: it has a button per state, moods, a speech test, chat, and the streamer brain (joins, follow, like spam, quiet, countdown, ruining it on 2). `reference/gazcam-states.png` is a contact sheet of every state.
+
 ## Streaming it with TikTok LIVE Studio
 
 1. **Start the server** (`npm start`) and check the panel's TikTok dot. It turns green once you're live, or grey while it waits for you.
@@ -163,13 +216,13 @@ The server connects to your TikTok LIVE by username (`TIKTOK_USERNAME` in `.env`
 ## Test panel
 
 - **Mess:** paint any mess type, or drop any rubbish ("near Gaz" puts it in front of him).
-- **Round:** win now, new round (next map), restart session, clear floor, dirty everything, and a game speed slider for testing.
+- **Round:** start the countdown, win now (skip the countdown), new round (next map), restart session, clear floor, dirty everything, and a game speed slider for testing.
 - **Gaz (first person):** mopping / stop and idle / reading chat (slow), look around, a skill slider (sloppy ↔ pro), and an overview camera.
-- **Gaz cam:** every desk-cam reaction and mood.
+- **Gaz cam:** every Gaz cam state and mood.
 - **Viewer:** the name test events come from (or a random name each click).
 - **Gifts:** every gift in `gifts.config.json`, plus x5 / x20 / x60 streaks and a "gift storm" (12 random gifts at once).
 - **Effects:** every effect for both teams and all tiers, triggered directly.
-- **Viewers:** follow, likes, share, preset chat messages and your own.
+- **Viewers:** follow (+100 mud), viewer joins, likes, share, preset chat messages and your own.
 - **TikTok LIVE:** the connection status dot, connect/disconnect, a username box, the TEST/LIVE switch, session totals and top gifters, and a live feed of every TikTok event (with filters). Lines marked "→ game" went to the game.
 - **Teams & wreckers:** live scores, the most wanted list, Gaz's mood, the queue and running effects, and a reset button.
 
@@ -183,7 +236,10 @@ Everything is in `config/game.config.json`. The server reloads it when you save.
 - `dirt`: how much mess and rubbish each round adds.
 - `rounds.winAtPct`: how clean counts as done.
 - `graphics`: bloom glow, sunset shadows, colour grade, anti-aliasing (`msaa`) and outlines. If your PC struggles, turn them off in that order, or drop `pixelRatio` to 0.75.
-- `facecam`: Gaz cam corner and size; `aiTag` shows or hides the "AI CHARACTER" badge.
+- `facecam`: Gaz cam corner, size (`widthPct`, `heightRatio`); `aiTag` shows or hides the "AI CHARACTER" badge.
+- `character`: how Gaz is drawn (`mode`) and the streamer brain's timings.
+- `cleaning`: the lane pattern and his human touches.
+- `rounds.countdown`: the win countdown.
 
 Gifts are in `config/gifts.config.json`, which also reloads on save:
 
@@ -192,7 +248,7 @@ Gifts are in `config/gifts.config.json`, which also reloads on save:
 - `unmapped`: what gifts not on the list do.
 - `combo`: the combo window and tier jumps.
 - `effects`: the length and strength of each effect.
-- `likes`, `follows`, `chat`: the likes meter, ducklings and chat reading.
+- `likes`, `follows`, `chat`: the likes meter, follow mud and ducklings, and chat reading.
 - `teams`, `wreckers`, `labels`: the tug bar, the most wanted board and the WANTED poster, and the name labels and gift cards.
 - `giftList`: the gift list overlay (off by default).
 

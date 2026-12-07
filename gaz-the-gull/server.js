@@ -41,6 +41,12 @@ app.use(express.static(path.join(here, 'public'), { extensions: ['html'] }));
 app.get('/', (req, res) => res.redirect('/panel'));
 app.get('/api/config', (req, res) => res.json(config));
 app.get('/api/gifts', (req, res) => res.json(gifts));
+// the Gaz cam's pose images (assets/character/poses/), so the game knows which states have a picture
+app.get('/api/poses', (req, res) => {
+  let files = [];
+  try { files = fs.readdirSync(path.join(here, 'assets/character/poses')).filter((f) => /\.(png|webp|jpe?g)$/i.test(f)); } catch {}
+  res.json({ files });
+});
 
 const server = http.createServer(app);
 const wss = new WebSocketServer({ server, path: '/ws' });
@@ -181,8 +187,9 @@ tiktok.on('event', (ev) => {
     }
   }
   const { coins, total } = sessionLog.write(ev, { mapped, mode });
-  const toGame = mode === 'live' && ttConfig.sendToGame?.[ev.type] !== false && ['gift', 'follow', 'like', 'chat', 'share'].includes(ev.type);
-  if (ev.type !== 'like' || ttConfig.panelFeed?.likes !== false) toFeed({ type: 'tt-event', event: ev, mapped, unknown, coins, total, toGame });
+  const toGame = mode === 'live' && ttConfig.sendToGame?.[ev.type] !== false && ['gift', 'follow', 'like', 'chat', 'share', 'join'].includes(ev.type);
+  const feedIt = ev.type === 'like' ? ttConfig.panelFeed?.likes !== false : ev.type === 'join' ? ttConfig.panelFeed?.joins === true : true;
+  if (feedIt) toFeed({ type: 'tt-event', event: ev, mapped, unknown, coins, total, toGame });
   if (toGame) sendToGame(ev);
   statusSoon();
 });

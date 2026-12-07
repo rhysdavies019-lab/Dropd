@@ -112,6 +112,7 @@ export class Effects {
   // paint mess, credited to whoever sent it
   paint(ev, type, x, z, scale) {
     const r = this.dirt.paint(type, x, z, scale);
+    this.hooks.mess?.(ev, r.x, r.z, scale);
     this.weights.set(ev.user, (this.weights.get(ev.user) || 0) + scale * scale);
     this.owners ||= new Map(); this.owners.set(ev.user, ev);
     return r;

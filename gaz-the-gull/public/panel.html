@@ -105,7 +105,8 @@
   <section>
     <h2>Round</h2>
     <div class="row">
-      <button class="go" data-cmd='{"cmd":"round","action":"win"}'>Win round now</button>
+      <button class="go" data-cmd='{"cmd":"round","action":"countdown"}'>Start the countdown</button>
+      <button data-cmd='{"cmd":"round","action":"win"}'>Win round now (skip countdown)</button>
       <button data-cmd='{"cmd":"round","action":"new"}'>New round</button>
       <button data-cmd='{"cmd":"round","action":"restart"}'>Restart session</button>
     </div>
@@ -132,6 +133,9 @@
       <button data-cmd='{"cmd":"view","view":"fp"}'>Gaz's eyes</button>
       <button data-cmd='{"cmd":"view","view":"overview"}'>Overview (debug)</button>
     </div>
+    <div class="lbl">cleaning pattern</div>
+    <div class="row"><label><input type="checkbox" id="lanes-toggle"> show the lane plan on the floor</label></div>
+    <p class="note">Sections outlined (green = the one he's on), lanes with arrows (yellow = current, grey = done), orange = going back over missed bits, red tick = a strip he'll leave. Best seen with Overview. Turn it off before you go live.</p>
   </section>
 
   <section>
@@ -173,7 +177,8 @@
   <section>
     <h2>Viewers</h2>
     <div class="row">
-      <button class="go" data-ev='{"type":"follow"}'>follow (duckling)</button>
+      <button class="chaos" data-ev='{"type":"follow"}'>follow (+100 mud)</button>
+      <button data-ev='{"type":"join"}'>viewer joins</button>
       <button data-ev='{"type":"like","likes":25}'>+25 likes</button>
       <button data-ev='{"type":"like","likes":300}'>+300 likes (fills meter)</button>
       <button data-ev='{"type":"share"}'>share</button>
@@ -207,7 +212,7 @@
 
 <script type="module">
 import { connect } from '/js/link.js';
-import { STATE_NAMES } from '/js/gaz-rig.js';
+import { STATES as STATE_NAMES } from '/js/character/states.js';
 const $ = (id) => document.getElementById(id);
 
 const MESS = ['mud', 'slime', 'footprints', 'drink', 'crumbs', 'seaweed'];
@@ -378,6 +383,7 @@ document.addEventListener('click', (e) => {
   if (cmd.cmd === 'mess' && $('near').checked) cmd.where = 'near';
   link.send(cmd);
 });
+$('lanes-toggle').onchange = (e) => link.send({ type: 'cmd', cmd: 'lanes', on: e.target.checked });
 $('skill').oninput = (e) => { $('skill-v').textContent = e.target.value; link.send({ type: 'cmd', cmd: 'skill', value: e.target.value }); };
 $('speed').oninput = (e) => { $('speed-v').textContent = `${e.target.value}x`; link.send({ type: 'cmd', cmd: 'speed', value: e.target.value }); };
 </script>

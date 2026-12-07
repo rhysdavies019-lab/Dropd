@@ -14,11 +14,13 @@
     "follow": true,
     "like": true,
     "chat": true,
-    "share": true
+    "share": true,
+    "join": true
   },
   "panelFeed": {
     "_help": "What shows in the panel's TikTok feed. Likes can be very frequent on a busy LIVE.",
     "likes": true,
+    "joins": false,
     "max": 300
   }
 }

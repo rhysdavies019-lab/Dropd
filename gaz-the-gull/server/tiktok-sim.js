@@ -42,6 +42,7 @@ export class SimulatedConnection extends EventEmitter {
     if (r < 0.35) return this.gift();
     if (r < 0.55) return this.emit('chat', { common: this.common(), user: this.user(), comment: pick(CHAT) });
     if (r < 0.8) return this.emit('like', { common: this.common(), user: this.user(), likeCount: 1 + Math.floor(Math.random() * 15), totalLikeCount: 0 });
+    if (r < 0.88) return this.emit('member', { common: this.common(), user: this.user() });
     if (r < 0.92) return this.emit('follow', { common: this.common(), user: this.user() });
     return this.emit('share', { common: this.common(), user: this.user() });
   }
