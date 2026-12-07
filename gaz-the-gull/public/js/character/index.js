@@ -9,6 +9,15 @@ import { GazCamRoom } from './room.js';
 import { StandInRenderer, SpriteRenderer, ModelRenderer } from './renderers.js';
 import { chain, canonical, DURATION } from './states.js';
 
+// how each gesture sounds (and looks) when he says a line with it
+export const GESTURE_EMOTION = {
+  talk: 'chill', read_chat: 'chill', wave: 'chill', nod: 'chill', idle: 'chill',
+  laugh: 'hype', celebrate: 'hype', dance: 'hype',
+  point: 'smug', side_eye: 'smug',
+  shock: 'outraged', rage: 'outraged',
+  deadpan: 'deadpan', facepalm: 'muttering', slump: 'muttering',
+};
+
 export { GazCamRoom };
 
 export class Character {
@@ -58,34 +67,41 @@ export class Character {
   setMood(m) { this.mood = m; this.r.setMood(m); this.room.setMood(m); }
   recoverStep() { return this.r.recoverStep?.() || false; }
 
-  // Gaz says something: subtitle typed out, beak moving in time, a gesture state while he talks.
-  // With a voice (this.voice, see voice.js) the line is spoken and the beak follows the real audio.
-  async say(text, { gesture = 'talk', ms, interrupt = true } = {}) {
+  // Gaz says something: subtitle typed out, a gesture state while he talks, his voice in the line's emotion,
+  // and a little cartoon emote by his head (anger mark, sparkles, "…") so his expression changes with the line.
+  // emotion: chill | muttering | outraged | hype | smug | deadpan (worked out from the gesture if not given)
+  async say(text, { gesture = 'talk', ms, interrupt = true, emotion, voice } = {}) {
     if (!text) return false;
     if (this.speaking && !interrupt) return false;
     this.stopTalk();
     const token = (this.speaking = { text });
-    const clip = await this.voice?.prepare(text).catch(() => null);
-    if (this.speaking !== token) return false;                 // something else spoke while the audio was fetched
-    const words = text.split(/\s+/).length;
+    emotion ||= GESTURE_EMOTION[canonical(gesture)] || 'chill';
+    const clip = await this.voice?.prepare(text, emotion, voice).catch(() => null);
+    if (this.speaking !== token) return false;                 // something else spoke while the line was got ready
+    const said = clip?.text || text;
+    const words = said.split(/\s+/).length;
     const dur = clip ? Math.max(ms || 0, clip.duration * 1000 + 250) : (ms ?? Math.max(1600, Math.min(7000, words * 330 + 600)));
-    this.room.caption(text, dur / 1000);
-    if (clip) clip.play(clip.kind === 'audio' ? (a) => { if (this.speaking === token) this.r.setTalk(a); } : null).then(() => { if (this.speaking === token) this.stopTalk(false); });
-    if (!clip || clip.kind !== 'audio') this.envelope(text, dur, token);
-    this.onSay?.(text);
+    this.room.caption(said, dur / 1000);
+    this.room.emote(emotion, Math.min(dur, 3500));
+    const speech = clip ? clip.play((a) => { if (this.speaking === token) this.r.setTalk(a); }) : null;
+    if (!clip) this.envelope(said, dur, token);
+    this.onSay?.(said);
     const ok = await this.run(gesture, { ms: dur });
+    // the browser voice's timing is only an estimate: let him finish the sentence (keeps talking in idle)
+    if (speech && ok && this.speaking === token) await Promise.race([speech, new Promise((r) => setTimeout(r, 5000))]);
     if (this.speaking === token) this.stopTalk(false);
     return ok;
   }
   // words over whatever animation is already playing (no gesture of its own): subtitle + voice + beak
-  async speakOnly(text, seconds) {
+  async speakOnly(text, seconds, emotion = 'chill') {
     if (!text) return;
-    const clip = await this.voice?.prepare(text).catch(() => null);
-    const dur = clip ? clip.duration + 0.25 : (seconds ?? Math.max(1.4, text.split(/\s+/).length * 0.33 + 0.6));
-    this.room.caption(text, dur);
-    if (clip?.kind === 'audio') return clip.play((a) => this.r.setTalk(a));
-    clip?.play(null);
-    const token = { text }; this.envelope(text, dur * 1000, token, true);
+    const clip = await this.voice?.prepare(text, emotion).catch(() => null);
+    const said = clip?.text || text;
+    const dur = clip ? clip.duration + 0.25 : (seconds ?? Math.max(1.4, said.split(/\s+/).length * 0.33 + 0.6));
+    this.room.caption(said, dur);
+    this.room.emote(emotion, Math.min(dur * 1000, 3000));
+    if (clip) return clip.play((a) => this.r.setTalk(a));
+    const token = { text }; this.envelope(said, dur * 1000, token, true);
   }
   // a syllable-ish made-up mouth movement: open on vowels, shut on gaps and punctuation
   envelope(text, dur, token, free = false) {

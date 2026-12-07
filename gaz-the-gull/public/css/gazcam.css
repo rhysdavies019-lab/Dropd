@@ -125,3 +125,15 @@
 .gc-hero span { display: block; font-size: 1em; line-height: 1.05; word-break: break-all; }
 .gc-hero.new { animation: gc-hero-in 1.2s cubic-bezier(.2, 1.6, .4, 1); }
 @keyframes gc-hero-in { 0% { transform: scale(2.2) rotate(-8deg); filter: brightness(2); } 100% { transform: none; } }
+
+/* ---- emotes by his head (room.emote): match the emotion of what he's saying */
+.gc-emote { left: 66%; top: 12%; width: 17%; aspect-ratio: 1; pointer-events: none; opacity: 0; transform: scale(.3); transform-origin: 20% 90%; z-index: 6; }
+.gc-emote svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 .15em 0 rgba(0,0,0,.35)); }
+.gc-emote.on { opacity: 1; transform: scale(1); transition: transform .3s cubic-bezier(.2,1.8,.4,1), opacity .15s; }
+.gc-emote.on.outraged { animation: gc-emote-throb .32s ease-in-out infinite; }
+.gc-emote.on.hype { animation: gc-emote-spin 1.6s linear infinite; }
+.gc-emote.on.deadpan, .gc-emote.on.smug { width: 22%; aspect-ratio: 2; top: 14%; }
+.gc-emote.on.muttering { width: 20%; aspect-ratio: 1.5; animation: gc-emote-wobble 1s ease-in-out infinite; }
+@keyframes gc-emote-throb { 50% { transform: scale(1.22); } }
+@keyframes gc-emote-spin { 0% { transform: rotate(0) scale(1); } 50% { transform: rotate(180deg) scale(1.15); } 100% { transform: rotate(360deg) scale(1); } }
+@keyframes gc-emote-wobble { 50% { transform: translateY(-6%) rotate(-4deg); } }

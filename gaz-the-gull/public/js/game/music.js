@@ -15,6 +15,19 @@ export class Music {
     this.bufs = new Map();       // url → decoded AudioBuffer (or a pending promise)
     this.clipNow = null;
   }
+  // ---------------------------------------------------------------- ducking: music dips while Gaz talks
+  duckOut() {
+    const ctx = this.sfx.ctx;
+    if (!this.duckNode || this.duckNode.context !== ctx) { this.duckNode = ctx.createGain(); this.duckNode.connect(this.sfx.master); }
+    return this.duckNode;
+  }
+  duck(on, level = 0.35) {
+    const ctx = this.ctx; if (!ctx) return;
+    const g = this.duckOut().gain;
+    g.cancelScheduledValues(ctx.currentTime);
+    g.setTargetAtTime(on ? level : 1, ctx.currentTime, on ? 0.08 : 0.35);
+  }
+
   // ---------------------------------------------------------------- song clips (your own audio files)
   // audio.clips.<moment> = { file, start, end, volume, loop }: only start..end of the file plays, fading in and
   // out, so you can pick the exact drop of a song. Moments: hype (stage 3 + the countdown, loops), win, bigClean,
@@ -46,7 +59,7 @@ export class Music {
     if (looping) { src.loop = true; src.loopStart = start; src.loopEnd = end; }
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.3);
     if (!looping) { const f = Math.max(t + 0.35, t + (end - start) - 0.4); g.gain.setValueAtTime(vol, f); g.gain.linearRampToValueAtTime(0, f + 0.4); }
-    src.connect(g).connect(this.sfx.master);
+    src.connect(g).connect(this.duckOut());
     src.start(t, start, looping ? undefined : end - start + 0.05);
     const me = (this.clipNow = { name, src, g });
     src.onended = () => { if (this.clipNow === me) this.clipNow = null; };
@@ -65,7 +78,7 @@ export class Music {
     if (!this.out || this.out.context !== ctx) {
       this.out = ctx.createGain(); this.out.gain.value = this.volume;
       this.filter = ctx.createBiquadFilter(); this.filter.type = 'lowpass'; this.filter.frequency.value = 18000;
-      this.out.connect(this.filter).connect(this.sfx.master);
+      this.out.connect(this.filter).connect(this.duckOut());
     }
     return this.out;
   }
@@ -171,7 +184,7 @@ export class Music {
     const src = ctx.createBufferSource(), g = ctx.createGain(), t = ctx.currentTime, vol = A.heroVolume ?? 0.9;
     src.buffer = buf; src.loop = true; src.loopStart = start; src.loopEnd = end;
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.3);
-    src.connect(g).connect(this.sfx.master); src.start(t, start);
+    src.connect(g).connect(this.duckOut()); src.start(t, start);
     this.hero = { src, g, vol, t0: t, len: end - start };
     this.heroFadeAt(Math.min(end - start, windowSeconds));
   }

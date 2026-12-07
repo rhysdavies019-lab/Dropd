@@ -232,10 +232,15 @@ The Gaz cam is a streamer's facecam, 40% of the screen width, in a webcam frame.
 
 His lines are in `public/js/character/lines.js` (and `hype.js` for the end of the round). Settings are in `character.streamer`.
 
-**His voice** (`public/js/character/voice.js`, `server/tts.js`, settings in `voice`):
-- With `ELEVENLABS_API_KEY` and `ELEVENLABS_VOICE_ID` in `.env`, every line is spoken in that voice and his beak follows the audio. Lines are cached in `data/tts-cache/`, so repeats are free and instant. Pick or design a voice on elevenlabs.io (a gravelly, cheeky British bloke suits him), copy its voice ID into `.env`.
-- Without a key he uses the browser's own voice, pitched up. It works in a Chrome window but TikTok LIVE Studio only hears it through desktop audio. Set `voice.browserFallback` to false for subtitles only.
-- If a new line takes longer than `voice.maxWaitMs` to make, he just shows the subtitle so he never lags behind the action.
+**His voice** is the browser's free built-in voice (`public/js/character/voice.js`, settings in `voice`), so it costs nothing:
+- **Which voice.** `voice.browser.voice` is part of a voice name (default "UK English Male"). If it isn't there he tries Google UK English Male, Microsoft Ryan, Microsoft George, any en-GB male voice, then any English voice.
+- **Voice picker.** The panel's **Gaz's voice** box lists every voice the game window has. Pick one, set pitch and rate, and press **preview a Gaz line** in any emotion. Changing the voice or letting go of a slider saves it to `game.config.json`.
+- **Emotions.** Every line has one: chill, muttering (lower, slower, quieter), outraged (higher, faster, louder), hype (fast, higher), smug (slower, a bit lower), deadpan (flat, slow). It comes from the reaction: small mess mutters, big mess is outraged, help is hype, "…Dave. Really." is deadpan. Tune them in `voice.emotions`.
+- **Less robotic.** Long lines are cut into short phrases with tiny pauses (a longer beat after "…"). Now and then he adds a filler ("Right…", "Oh come ON!", "mate"; `voice.fillers`). A gull caw comes before a rage line and a sigh before a deadpan one (`voice.sfx`).
+- **His face follows.** Each line plays a matching pose and a cartoon emote pops up by his head: an anger mark when he's outraged, sparkles for hype, a "…" bubble for deadpan, a grumble cloud when he mutters, "HEH." when he's smug. The beak flaps from the start to the end of each phrase.
+- **On stream.** Speech plays through the computer's speakers (the default output device), which LIVE Studio's **desktop audio** picks up. A window-only audio capture won't hear it. Game music ducks while he talks (`voice.duckMusic`).
+- **If speech fails** (no voices, blocked, stuck), he shows the subtitle only and the panel log says why. Normal Chrome only allows speech after a click in the window; the game-window script allows it straight away.
+- The paid ElevenLabs voice is still there but stays off unless both `ELEVENLABS_API_KEY` and `ELEVENLABS_VOICE_ID` are in `.env`.
 
 **How he's drawn**: `character.mode` in `game.config.json`:
 
@@ -319,10 +324,10 @@ The real TikTok gift pictures show on the gift pop-up cards, in the gift list an
 
 ## Going live for the first time
 
-1. **Install and set up.** `npm install`, copy `.env.example` to `.env`, and fill in `TIKTOK_USERNAME` (no @). For the voice add `ELEVENLABS_API_KEY` and `ELEVENLABS_VOICE_ID` and set `VOICE_ENABLED=true`.
+1. **Install and set up.** `npm install`, copy `.env.example` to `.env`, and fill in `TIKTOK_USERNAME` (no @). Gaz's voice is free and needs no keys.
 2. **Gift names.** In `config/gifts.config.json`, rename `SAVE_GIFT` to the exact name of your save gift. Check the others are spelled as TikTok spells them.
 3. **Music (optional).** Drop your files in `assets/audio/` and set the clips in `game.config.json` → `audio` (and `heroTrack`). Use the panel's clip buttons to check the timing.
-4. **Start it.** `npm start`. The terminal says whether the voice is ElevenLabs or the browser voice.
+4. **Start it.** `npm start`, open the game window, then in the panel's **Gaz's voice** box pick his voice and press preview. You should hear him through your speakers.
 5. **Rehearse with the panel** (http://localhost:3737/panel): stage buttons, small/big mess as Dave, Galaxy then save at 3 s, Galaxy with no save, a Corgi, a big gift for the dance party, and the win. Check you can hear Gaz.
 6. **Open the game window** with `scripts/open-game-window.bat` / `.command` and add it to TikTok LIVE Studio (see [Streaming it](#streaming-it-with-tiktok-live-studio)). Turn on desktop audio.
 7. **Go live in TEST mode first.** The panel's TikTok dot goes green; send yourself a gift, follow and comment from another account and check they appear in the feed with the right names (unknown gifts are flagged in yellow). Icons download now.
@@ -331,4 +336,4 @@ The real TikTok gift pictures show on the gift pop-up cards, in the gift list an
 
 ## Keys
 
-Copy `.env.example` to `.env`. You need your TikTok username (`TIKTOK_USERNAME`); `TIKTOK_SIGN_API_KEY` is optional. For Gaz's voice add `ELEVENLABS_API_KEY` and `ELEVENLABS_VOICE_ID` (`VOICE_ENABLED=true`). `.env` is never committed.
+Copy `.env.example` to `.env`. You need your TikTok username (`TIKTOK_USERNAME`); `TIKTOK_SIGN_API_KEY` is optional. Gaz's voice is the free browser one; the optional paid ElevenLabs voice needs both `ELEVENLABS_API_KEY` and `ELEVENLABS_VOICE_ID`. `.env` is never committed.

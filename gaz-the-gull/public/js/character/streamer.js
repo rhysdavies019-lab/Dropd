@@ -86,16 +86,18 @@ export class Streamer {
     if (Math.random() > this.c.messLineChance && r.rank < 3) return;
     const name = r.nickname || 'someone';
     const list = r.team === 'gaz' ? LINES.help : LINES[`mess_${r.tier}`] || LINES.mess_small;
+    // small mess: muttering; big mess: outraged; help: hype
+    const emotion = r.team === 'gaz' ? 'hype' : (r.tier === 'big' || r.tier === 'huge') ? 'outraged' : 'muttering';
     // the reaction's own animation keeps playing; the words go on top of it as a caption + beak
     setTimeout(() => {
       const text = pick(list, { name });
       if (isBegging(text)) return;
       this.log(`Gaz: "${text}"`);
-      this.mouth(text);
+      this.mouth(text, emotion);
     }, 500);
   }
   // beak only (when another animation already owns the body)
-  mouth(text) { this.ch.speakOnly(text); }
+  mouth(text, emotion) { this.ch.speakOnly(text, undefined, emotion); }
 
   // ---------------------------------------------------------------- the loop
   update(dt) {

@@ -33,6 +33,15 @@ const MUG_SVG = `<svg viewBox="0 0 200 190" class="gc-mug-svg" aria-hidden="true
   <text x="90" y="165" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="800" font-size="11.5" fill="#bdbdc2">NO NONSENSE</text>
 </svg>`;
 
+// the emotes (plain SVG, so they look the same everywhere)
+const EMOTES = {
+  outraged: '<svg viewBox="0 0 100 100"><g fill="#ff2a1f" stroke="#0c0c10" stroke-width="5" stroke-linejoin="round"><path d="M44 8 C40 30 30 38 8 42 C30 46 40 56 44 78 C48 56 58 46 80 42 C58 38 48 30 44 8 Z" transform="rotate(45 44 43)"/></g><g fill="none" stroke="#0c0c10" stroke-width="6" stroke-linecap="round"><path d="M30 30 Q44 40 56 26"/><path d="M58 58 Q46 48 32 62"/></g></svg>',
+  hype: '<svg viewBox="0 0 100 100"><g fill="#ffe14a" stroke="#0c0c10" stroke-width="4" stroke-linejoin="round"><path d="M30 6 L36 26 L56 32 L36 38 L30 58 L24 38 L4 32 L24 26 Z"/><path d="M72 40 L76 54 L90 58 L76 62 L72 76 L68 62 L54 58 L68 54 Z"/><path d="M40 70 L43 79 L52 82 L43 85 L40 94 L37 85 L28 82 L37 79 Z"/></g></svg>',
+  deadpan: '<svg viewBox="0 0 120 70"><path d="M10 10 H110 V48 H44 L28 64 L30 48 H10 Z" fill="#fff" stroke="#0c0c10" stroke-width="5" stroke-linejoin="round"/><g fill="#0c0c10"><circle cx="38" cy="29" r="6"/><circle cx="60" cy="29" r="6"/><circle cx="82" cy="29" r="6"/></g></svg>',
+  muttering: '<svg viewBox="0 0 120 80"><path d="M20 50 C4 50 4 26 22 26 C22 8 50 4 58 18 C66 4 96 6 96 26 C116 26 116 52 98 52 C92 66 66 66 60 56 C50 68 24 66 20 50 Z" fill="#c9ccd6" stroke="#0c0c10" stroke-width="5"/><text x="58" y="47" text-anchor="middle" font-family="Bangers, Impact, sans-serif" font-size="28" fill="#2a2d38">#@%!</text></svg>',
+  smug: '<svg viewBox="0 0 120 60"><text x="60" y="44" text-anchor="middle" font-family="Bangers, Impact, sans-serif" font-size="44" fill="#ffd21a" stroke="#0c0c10" stroke-width="3" paint-order="stroke">HEH.</text></svg>',
+};
+
 export class GazCamRoom {
   constructor(host, { chatLines = 7, showRoom = true } = {}) {
     this.host = host;
@@ -50,6 +59,7 @@ export class GazCamRoom {
           <ul class="gc-chat"></ul>
         </div></div>
         <div class="gc-char"></div>
+        <div class="gc-emote"></div>
         <div class="gc-desk"><div class="gc-mat"><svg viewBox="0 0 100 100"><path d="M58 4 L22 56 L46 56 L36 96 L78 40 L52 40 Z" fill="#ffd21a" stroke="#0c0c10" stroke-width="4" stroke-linejoin="round"/></svg></div><div class="gc-mug">${MUG_SVG}</div></div>
         <div class="gc-mic">${MIC_SVG}</div>
         <canvas class="gc-particles"></canvas>
@@ -120,6 +130,17 @@ export class GazCamRoom {
     r.classList.add(cls);
     const auto = { shake: 650, slam: 550, climb: 2700 }[name];
     if (ms || auto) (this.fxT ||= {})[name] = setTimeout(() => r.classList.remove(cls), ms || auto);
+  }
+  // a cartoon emote by his head that matches the line's emotion
+  emote(kind, ms = 2500) {
+    const el = this.el('.gc-emote'); if (!el) return;
+    const art = EMOTES[kind];
+    clearTimeout(this.emoteT);
+    el.className = 'gc-emote';
+    if (!art) { el.innerHTML = ''; return; }
+    el.innerHTML = art; void el.offsetWidth;
+    el.className = `gc-emote on ${kind}`;
+    this.emoteT = setTimeout(() => { el.className = 'gc-emote'; }, ms);
   }
   clearFx() { const r = this.el('.gc-room'); for (const c of [...r.classList]) if (/^gc-(shake|slam|tilt|forward|fall|climb|dark|hype|boogie|spin|disco)$/.test(c)) r.classList.remove(c); }
 

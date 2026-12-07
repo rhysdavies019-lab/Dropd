@@ -64,6 +64,22 @@ export class Sfx {
   engine(t) { this.tone(t, 55, 60, 0.6, 'sawtooth', 0.08); this.tone(t, 110, 115, 0.6, 'square', 0.03); }
   spray(t) { this.noise(t, 0.4, 3500, 0.2, 0.5); }
   // reset alarm: a two-tone siren blast
+  // voice extras: a proper gull caw before a rage line, a long sigh before a deadpan one, a little giggle for hype
+  caw(t) {
+    for (const [d, f0, f1, len] of [[0, 1500, 900, 0.16], [0.18, 1700, 1000, 0.13], [0.34, 1400, 700, 0.26]]) {
+      this.tone(t + d, f0, f1, len, 'sawtooth', 0.09); this.tone(t + d, f0 * 1.5, f1 * 1.5, len, 'square', 0.03);
+      this.noise(t + d, len, f0, 0.12, 3);
+    }
+  }
+  sigh(t) {
+    const ctx = this.ctx, n = Math.floor(ctx.sampleRate * 1.1), buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) { const k = i / n; d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * Math.min(1, k * 1.6)) * (1 - k * 0.7); }
+    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    s.buffer = buf; f.type = 'bandpass'; f.Q.value = 1.2;
+    f.frequency.setValueAtTime(1300, t); f.frequency.exponentialRampToValueAtTime(450, t + 1.1);
+    g.gain.value = 0.28; s.connect(f).connect(g).connect(this.master); s.start(t);
+  }
+  giggle(t) { for (let i = 0; i < 4; i++) this.tone(t + i * 0.09, 1100 - i * 60, 900 - i * 60, 0.07, 'triangle', 0.06); }
   alarm(t) { for (let i = 0; i < 2; i++) { this.tone(t + i * 0.4, 880, 880, 0.36, 'square', 0.07); this.tone(t + i * 0.4 + 0.2, 660, 660, 0.18, 'square', 0.07); } }
   lose(t) { [392, 370, 349, 262].forEach((f, i) => this.tone(t + i * 0.3, f, f * 0.97, 0.4, 'sawtooth', 0.08)); }
 }

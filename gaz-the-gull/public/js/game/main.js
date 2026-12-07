@@ -73,7 +73,7 @@ player.onStep = () => sfx.play('step');
 const bubbles = new Bubbles(scene);
 const sparkles = new Bubbles(scene, 120, 'star');
 const confetti = new Confetti(scene);
-let gaz = null, streamer = null;      // gaz: the Gaz cam character (sprites / 3D model / stand-in)
+let gaz = null, streamer = null, lastVoices = null;      // gaz: the Gaz cam character (sprites / 3D model / stand-in)
 const agent = new Agent({
   player, dirt: null, props: null, world: null, cfg,
   hooks: {
@@ -143,7 +143,10 @@ async function mountFacecam() {
   $('ai-tag').style.right = corner === 'bottom-left' ? '18px' : '';
   if (!gaz && fc.show !== false) {
     gaz = window.gaz = await Character.create($('facecam-inner'), cfg.character || {}, { log });
-    gaz.voice = new Voice(sfx, () => cfg.voice);
+    gaz.voice = new Voice(sfx, () => cfg.voice, {
+      log, music: () => { try { return music; } catch { return null; } },
+      report: (v) => { lastVoices = v; link?.send({ type: 'voices', ...v }); },
+    });
     streamer = window.streamer = new Streamer({ character: gaz, reactions, agent, cfg: cfg.character?.streamer || {}, log });
     reactions.onPlay = (r) => streamer.reacted(r);
     updateWanted();
@@ -536,6 +539,14 @@ window.command = command;
 window.dbg = { agent, player, dirt, props, session, effects, reactions, events, teams, wreckers, lanesOverlay, hype, music, saveWin };
 if (params.get('lanes') === '1') lanesOverlay.set(true);   // handy from the dev console too
 
+const PREVIEW = {
+  chill: ["Alright chat. Another day, another disgusting pool.", "Right, where was I? Oh yeah. Scrubbing. Forever."],
+  muttering: ["Brilliant. Absolutely brilliant. Who left a kebab in the deep end?", "I literally just cleaned there. Literally."],
+  outraged: ["WHO DID THAT? I JUST CLEANED THAT BIT!", "You are JOKING me. Twenty minutes. GONE!"],
+  hype: ["WE DID IT! LOOK AT THAT FLOOR! GET IN!", "Oh this is the best day of my LIFE!"],
+  smug: ["Spotless. Obviously. I'm a professional.", "Told you I'd do it. Never doubted me. Well, you did."],
+  deadpan: ["…Dave. Really.", "Great. Love that. Thanks."],
+};
 function command(c) {
   if (c.target === 'gaz') { if (!gaz) return; if (c.mood) gaz.setMood(c.mood); else gaz.run(c.state); return; }
   const near = () => { const a = rnd(-0.8, 0.8); return [player.x + Math.sin(player.yaw + a) * rnd(2, 4.5), player.z + Math.cos(player.yaw + a) * rnd(2, 4.5)]; };
@@ -574,6 +585,16 @@ function command(c) {
       if (c.action === 'galaxy-countdown') { setLeft(Math.max(0, 100 - cfg.rounds.winAtPct - 0.05)); startCountdown(); setTimeout(() => handleEvent(gift('reset', c.sender || 'Dave')), 3500); }
       if (c.action === 'save') handleEvent(gift('save', c.sender || 'HeroTest'));
       if (c.action === 'clip') music.clip(c.clip, cfg.audio || {});
+      break;
+    }
+    case 'voice': {
+      // test panel: list this window's voices, or preview a voice / pitch / rate / emotion with a Gaz line
+      if (!gaz?.voice) break;
+      if (c.action === 'list') gaz.voice.announce();
+      if (c.action === 'preview') {
+        const line = c.text || PREVIEW[c.emotion] || PREVIEW.chill;
+        gaz.say(line[Math.floor(Math.random() * line.length)] || line, { gesture: { outraged: 'rage', hype: 'celebrate', deadpan: 'deadpan', muttering: 'facepalm', smug: 'point' }[c.emotion] || 'talk', emotion: c.emotion || 'chill', voice: { voice: c.voice, pitch: Number(c.pitch), rate: Number(c.rate) } });
+      }
       break;
     }
     case 'mode': agent.setMode(c.mode); log(`gaz mode: ${c.mode}`); break;

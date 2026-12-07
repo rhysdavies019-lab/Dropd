@@ -72,6 +72,7 @@ const wss = new WebSocketServer({ server, path: '/ws' });
 
 // last status reported by a game page, so a freshly opened panel sees it straight away
 let lastStatus = null;
+let lastVoices = null;      // the game window's voice list, for the panel's voice picker
 // viewer events that arrive while no game window is connected (it's loading or reloading) wait here,
 // so nothing is lost; they're handed over as soon as a game window says hello
 const pending = [];
@@ -101,6 +102,7 @@ wss.on('connection', (ws) => {
       ws.send(JSON.stringify({ type: 'gifts', gifts }));
       ws.send(JSON.stringify({ type: 'giftIcons', icons: giftIcons.map() }));
       if (ws.role === 'panel' && lastStatus) ws.send(JSON.stringify(lastStatus));
+      if (ws.role === 'panel' && lastVoices) ws.send(JSON.stringify(lastVoices));
       if (ws.role === 'panel') { ws.send(JSON.stringify(tiktokStatus())); for (const f of feed) ws.send(JSON.stringify(f)); }
       if (ws.role === 'game') for (const p of pending.splice(0)) if (Date.now() - p.t < PENDING_AGE) ws.send(JSON.stringify(p.msg));
       broadcast({ type: 'clients', games: countRole('game'), panels: countRole('panel') }, 'panel');
@@ -114,6 +116,11 @@ wss.on('connection', (ws) => {
       relayToGames(msg);                 // panel → every game page
       return;
     }
+    if (ws.role === 'panel' && msg.type === 'saveVoice') {
+      saveVoiceSettings(msg.browser || {});    // the panel's voice picker: voice name, pitch, rate → game.config.json
+      return;
+    }
+    if (ws.role === 'game' && msg.type === 'voices') { lastVoices = msg; broadcast(msg, 'panel'); return; }
     if (ws.role === 'game' && (msg.type === 'status' || msg.type === 'log')) {
       if (msg.type === 'status') lastStatus = msg;
       broadcast(msg, 'panel');           // game → panels
@@ -122,6 +129,30 @@ wss.on('connection', (ws) => {
   ws.on('close', () => broadcast({ type: 'clients', games: countRole('game'), panels: countRole('panel') }, 'panel'));
 });
 const countRole = (r) => [...wss.clients].filter((c) => c.role === r).length;
+
+// the panel's voice picker saves into game.config.json → voice.browser. Only that one line is rewritten,
+// so the rest of the file keeps its layout and comments; the file watcher below sends it to the game.
+function saveVoiceSettings(b) {
+  const clamp = (v, lo, hi, d) => { const n = Number(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, Math.round(n * 100) / 100)) : d; };
+  const cur = config.voice?.browser || {};
+  const next = { voice: String(b.voice ?? cur.voice ?? '').slice(0, 80), pitch: clamp(b.pitch, 0.1, 2, cur.pitch ?? 1), rate: clamp(b.rate, 0.3, 3, cur.rate ?? 1) };
+  try {
+    const text = fs.readFileSync(CONFIG_PATH, 'utf8');
+    const at = text.indexOf('"voice": {');
+    const re = /"browser":\s*\{[^{}]*\}/;
+    const m = at >= 0 && re.exec(text.slice(at));
+    const line = `"browser": { "voice": ${JSON.stringify(next.voice)}, "pitch": ${next.pitch}, "rate": ${next.rate} }`;
+    let out;
+    if (m) out = text.slice(0, at) + text.slice(at).replace(re, line);
+    else if (at >= 0) out = text.slice(0, at + 10) + `\n    ${line},` + text.slice(at + 10);
+    else throw new Error('no "voice" block in game.config.json');
+    JSON.parse(out);                       // never write a broken file
+    fs.writeFileSync(CONFIG_PATH, out);
+    broadcast({ type: 'log', text: `voice saved: ${next.voice || '(auto)'} · pitch ${next.pitch} · rate ${next.rate}` }, 'panel');
+  } catch (e) {
+    broadcast({ type: 'log', text: `couldn't save the voice settings: ${e.message}` }, 'panel');
+  }
+}
 
 // live-reload tuning: edit config/game.config.json and the game picks it up
 fs.watchFile(CONFIG_PATH, { interval: 800 }, () => {
@@ -291,6 +322,6 @@ server.listen(PORT, () => {
   console.log(`  Game (browser source):  http://localhost:${PORT}/game`);
   console.log(`  Test panel:             http://localhost:${PORT}/panel`);
   console.log(`  Character viewer:       http://localhost:${PORT}/viewer`);
-  console.log(`  Voice:                  ${tts.enabled ? 'ElevenLabs' : 'browser voice (add ELEVENLABS_API_KEY + ELEVENLABS_VOICE_ID to .env for the real one)'}`);
+  console.log(`  Voice:                  ${tts.enabled ? 'ElevenLabs (paid: both keys are set)' : 'free browser voice (pick it in the test panel)'}`);
   console.log(`  TikTok:                 ${tiktok.username ? `@${tiktok.username}` : 'no username set (TIKTOK_USERNAME in .env)'} · ${ttMode()} mode${tiktok.simulate ? ' · SIMULATED' : ''}\n`);
 });

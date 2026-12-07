@@ -77,6 +77,15 @@ const PARTY = {
   ],
 };
 
+// the voice / expression each kind of line gets (otherwise it follows the gesture)
+const LINE_EMOTION = {
+  annoyed: 'deadpan', fuming: 'outraged', meltdown: 'outraged', meltdown_after: 'muttering',
+  legendary_quiet: 'deadpan', legendary_explode: 'outraged', legendary: 'outraged',
+  reset_quiet: 'deadpan', reset_breakdown: 'muttering', pigeon: 'muttering', reset: 'outraged', reset_countdown: 'outraged',
+  ult_quiet: 'deadpan', ult_laugh: 'hype', ult_floor: 'muttering', ult_explode: 'outraged', ult_pigeon: 'muttering',
+  party: 'hype', party_after: 'smug', chaos_party: 'outraged', chaos_party_after: 'muttering',
+};
+
 const SEQ = {
   annoyed: [
     [{ st: 'shock', ms: 1100 }, { wait: 500 }, { say: 'annoyed', st: 'deadpan', ms: 2800 }],
@@ -193,7 +202,7 @@ export class Hype {
     if (stage >= 1) ch?.fx('forward', true);
     if (stage === 1) {
       this.release();
-      ch?.say(this.line('stage1', again), { gesture: 'talk' });
+      ch?.say(this.line('stage1', again), { gesture: 'talk', emotion: 'muttering' });   // a hushed, can't-believe-it whisper
     }
     if (stage === 2) {
       this.hold();
@@ -242,7 +251,7 @@ export class Hype {
     if (n > 3) return;
     this.x.music.roll(n === 1 ? 1.4 : 0.6);
     const text = draw(HYPE_LINES.countdown_tick[n]);
-    if (text) this.ch?.speakOnly(text, 1.2);
+    if (text) this.ch?.speakOnly(text, 1.2, 'hype');
   }
 
   // ---------------------------------------------------------------- someone made a mess
@@ -327,7 +336,7 @@ export class Hype {
     this.hold();
     if (!more) { ch.cancel(); ch.room.clearFx(); ch.fx('forward', true); }
     this.x.reactions.react({ nickname: name, team: 'chaos', tier: 'huge', coins: 3000, fp: more ? ['double_take'] : ['stop_stare', 'look_up', 'head_shake'], noRig: true });
-    await ch.say(fill(draw(more ? HYPE_LINES.panic_more : HYPE_LINES.panic), { name }), { gesture: 'shock', ms: 2200 });
+    await ch.say(fill(draw(more ? HYPE_LINES.panic_more : HYPE_LINES.panic), { name }), { gesture: 'shock', ms: 2200, emotion: 'outraged' });
     // then keeps panicking until the window closes
     let i = 0;
     while (my === this.seqId) {
@@ -349,7 +358,7 @@ export class Hype {
     this.lockUntil = this.now + 12;
     await ch.say(fill(draw(HYPE_LINES.saved), { hero }), { gesture: 'celebrate', ms: 3200 });
     if (my !== this.seqId) return;
-    await ch.say(fill(draw(HYPE_LINES.saved_after), { hero }), { gesture: 'point', ms: 2600 });
+    await ch.say(fill(draw(HYPE_LINES.saved_after), { hero }), { gesture: 'point', ms: 2600, emotion: 'hype' });
     if (my !== this.seqId) return;
     this.lockUntil = this.now + 1;
     this.release();
@@ -369,7 +378,7 @@ export class Hype {
     if (my !== this.seqId) return;
     const helpers = this.x.helpers();
     const names = helpers.length ? helpers.slice(0, 3).join(', ').replace(/, ([^,]*)$/, ' and $1') : '';
-    await ch.say(names ? fill(draw(HYPE_LINES.win_thanks), { names }) : draw(HYPE_LINES.win_solo), { gesture: 'wave', ms: 3200 });
+    await ch.say(names ? fill(draw(HYPE_LINES.win_thanks), { names }) : draw(HYPE_LINES.win_solo), { gesture: 'wave', ms: 3200, emotion: 'hype' });
     if (my !== this.seqId) return;
     ch.run('dance', { ms: 6000 });
   }
@@ -392,7 +401,7 @@ export class Hype {
       if (st.burst) ch.burst('feathers', st.burst);
       if (st.say) {
         const key = swap[st.say] || st.say;
-        await ch.say(fill(draw(HYPE_LINES[key]) || '…', vars), { gesture: st.st || 'talk', ms: st.ms });
+        await ch.say(fill(draw(HYPE_LINES[key]) || '…', vars), { gesture: st.st || 'talk', ms: st.ms, emotion: st.emo || LINE_EMOTION[key.replace(/_again$/, '')] });
       } else if (st.st) await ch.run(st.st, { ms: st.ms });
       else if (st.wait) await sleep(st.wait);
     }

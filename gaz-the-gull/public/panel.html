@@ -179,6 +179,21 @@
   </section>
 
   <section>
+    <h2>Gaz's voice <small>the game window's free browser voices</small></h2>
+    <div class="row"><select id="v-voice" style="font:14px system-ui;padding:5px;border:2px solid #1b1b1f;border-radius:8px;max-width:330px"><option value="">(auto: Google UK English Male, then Ryan, George…)</option></select>
+      <button id="v-refresh">refresh list</button></div>
+    <div class="row">pitch <input type="range" id="v-pitch" min="0.5" max="2" step="0.05" value="1"> <span id="v-pitch-v">1.00</span>
+      &nbsp; rate <input type="range" id="v-rate" min="0.5" max="2" step="0.05" value="1.05"> <span id="v-rate-v">1.05</span></div>
+    <div class="row">
+      <select id="v-emo" style="font:14px system-ui;padding:5px;border:2px solid #1b1b1f;border-radius:8px">
+        <option>chill</option><option>muttering</option><option>outraged</option><option>hype</option><option>smug</option><option>deadpan</option></select>
+      <button class="go" id="v-preview">preview a Gaz line</button>
+    </div>
+    <p class="note" id="v-status">waiting for the game window…</p>
+    <p class="note">Changing the voice or letting go of a slider saves it to game.config.json → voice.browser.</p>
+  </section>
+
+  <section>
     <h2>Viewer <small>who the test events come from</small></h2>
     <div class="row"><input id="sender" value="mudlord_99" style="font:15px system-ui;padding:6px;border:2px solid #1b1b1f;border-radius:8px;width:170px">
       <button id="rand-name">random name</button>
@@ -326,6 +341,7 @@ const link = connect('panel', (msg) => {
     if (document.activeElement !== $('skill')) { $('skill').value = msg.skill; $('skill-v').textContent = msg.skill; }
   }
   if (msg.type === 'log') addLog(msg.text);
+  if (msg.type === 'voices') voiceList(msg);
   if (msg.type === 'gifts') loadGifts();
   if (msg.type === 'giftIcons') { giftIcons = msg.icons || {}; loadGifts(); }
   if (msg.type === 'tiktok') ttStatus(msg);
@@ -415,6 +431,35 @@ document.addEventListener('click', (e) => {
   if (cmd.sender === '@') cmd.sender = $('sender').value.trim() || 'mudlord_99';
   link.send(cmd);
 });
+// ---------------------------------------------------------------- Gaz's voice picker
+let voiceCfgLoaded = false;
+function voiceList(v) {
+  const sel = $('v-voice'), keep = sel.value;
+  sel.innerHTML = '<option value="">(auto: Google UK English Male, then Ryan, George…)</option>' +
+    (v.voices || []).map((x) => `<option value="${x.name.replace(/"/g, '&quot;')}">${x.name} · ${x.lang}${x.local ? '' : ' · online'}</option>`).join('');
+  if (keep && ![...sel.options].some((o) => o.value === keep)) sel.append(new Option(`${keep} (from config)`, keep));
+  sel.value = keep;
+  $('v-status').textContent = v.problem ? `⚠ ${v.problem}` : `${(v.voices || []).length} voices · speaking with: ${v.current || 'none'}${v.provider === 'elevenlabs' ? ' (ElevenLabs keys are set, so lines use ElevenLabs; preview uses the browser voice)' : ''}`;
+  $('v-status').style.color = v.problem ? '#c4321f' : '';
+}
+async function voiceCfg() {
+  const C = await (await fetch('/api/config')).json();
+  const b = C.voice?.browser || {};
+  $('v-pitch').value = b.pitch ?? 1; $('v-pitch-v').textContent = Number($('v-pitch').value).toFixed(2);
+  $('v-rate').value = b.rate ?? 1; $('v-rate-v').textContent = Number($('v-rate').value).toFixed(2);
+  const sel = $('v-voice');
+  if (b.voice && ![...sel.options].some((o) => o.value === b.voice)) sel.append(new Option(`${b.voice} (from config)`, b.voice));
+  sel.value = b.voice || '';
+  voiceCfgLoaded = true;
+}
+voiceCfg();
+const voiceNow = () => ({ voice: $('v-voice').value, pitch: Number($('v-pitch').value), rate: Number($('v-rate').value) });
+const saveVoice = () => { if (voiceCfgLoaded) link.send({ type: 'saveVoice', browser: voiceNow() }); };
+$('v-pitch').oninput = () => { $('v-pitch-v').textContent = Number($('v-pitch').value).toFixed(2); };
+$('v-rate').oninput = () => { $('v-rate-v').textContent = Number($('v-rate').value).toFixed(2); };
+$('v-pitch').onchange = saveVoice; $('v-rate').onchange = saveVoice; $('v-voice').onchange = saveVoice;
+$('v-refresh').onclick = () => link.send({ type: 'cmd', cmd: 'voice', action: 'list' });
+$('v-preview').onclick = () => link.send({ type: 'cmd', cmd: 'voice', action: 'preview', emotion: $('v-emo').value, ...voiceNow() });
 $('lanes-toggle').onchange = (e) => link.send({ type: 'cmd', cmd: 'lanes', on: e.target.checked });
 $('skill').oninput = (e) => { $('skill-v').textContent = e.target.value; link.send({ type: 'cmd', cmd: 'skill', value: e.target.value }); };
 $('speed').oninput = (e) => { $('speed-v').textContent = `${e.target.value}x`; link.send({ type: 'cmd', cmd: 'speed', value: e.target.value }); };

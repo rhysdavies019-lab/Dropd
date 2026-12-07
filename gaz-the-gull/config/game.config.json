@@ -170,9 +170,18 @@
     }
   },
   "voice": {
-    "_help": "Gaz's voice. With ELEVENLABS_API_KEY and ELEVENLABS_VOICE_ID in .env, every line is spoken in that voice (cached in data/tts-cache, so repeats are free). Without them he uses the browser's built-in voice (browser: pitch/rate, voice = part of a voice name), or set browserFallback false for subtitles only. maxWaitMs: if a new line takes longer than this to make, he just shows the subtitle. enabled false: subtitles only. elevenlabs: model and how expressive (style) / steady (stability) he is; voiceId here overrides .env.",
-    "enabled": true, "browserFallback": true, "volume": 1, "maxWaitMs": 2500,
-    "browser": { "pitch": 1.6, "rate": 1.12, "voice": "" },
+    "_help": "Gaz's voice. Main voice: the browser's free built-in voice (speechSynthesis). browser.voice = part of a voice name; if it isn't there he tries Google UK English Male, Microsoft Ryan, Microsoft George, any en-GB male voice, then any English voice. Pick one, preview it and save pitch/rate from the test panel. emotions: pitch / rate / volume multipliers per mood (each line picks one from its reaction). phrasePauseMs: the little pause between short phrases. fillers: how often he adds 'right…', 'mate' etc. sfx: a squawk before rage lines, a sigh before deadpan ones. duckMusic: music volume while he talks. enabled false: subtitles only. ElevenLabs (paid) is only used if ELEVENLABS_API_KEY and ELEVENLABS_VOICE_ID are both in .env.",
+    "enabled": true, "volume": 1, "maxWaitMs": 2500,
+    "browser": { "voice": "UK English Male", "pitch": 1.0, "rate": 1.05 },
+    "emotions": {
+      "chill": { "pitch": 1, "rate": 1, "volume": 1 },
+      "muttering": { "pitch": 0.85, "rate": 0.88, "volume": 0.6 },
+      "outraged": { "pitch": 1.25, "rate": 1.18, "volume": 1 },
+      "hype": { "pitch": 1.2, "rate": 1.22, "volume": 1 },
+      "smug": { "pitch": 0.93, "rate": 0.9, "volume": 0.9 },
+      "deadpan": { "pitch": 0.8, "rate": 0.82, "volume": 0.85 }
+    },
+    "phrasePauseMs": 140, "maxPhraseWords": 8, "fillers": 0.25, "sfx": true, "duckMusic": 0.35,
     "elevenlabs": { "voiceId": "", "model": "eleven_flash_v2_5", "stability": 0.35, "similarity": 0.8, "style": 0.55, "speed": 1.05 }
   }
 }
