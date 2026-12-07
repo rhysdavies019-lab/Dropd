@@ -1,5 +1,6 @@
 {
-  "_help": "TikTok LIVE connection. Your username goes in .env (TIKTOK_USERNAME). mode 'test' = connect and log every gift, follow, like and comment in the test panel, but don't touch the game. mode 'live' = also send them to the game. You can switch mode in the panel too (it's saved here). The connection is read-only: it never sends anything to TikTok.",
+  "_help": "TikTok LIVE connection. username: your TikTok username (TIKTOK_USERNAME in .env overrides it). mode 'test' = connect and log every gift, follow, like and comment in the test panel, but don't touch the game. mode 'live' = also send them to the game. You can switch mode in the panel too (it's saved here). The connection is read-only: it never sends anything to TikTok.",
+  "username": "itsgazthegull",
   "mode": "test",
   "autoConnect": true,
   "reconnect": {

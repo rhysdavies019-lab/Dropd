@@ -324,7 +324,7 @@ The real TikTok gift pictures show on the gift pop-up cards, in the gift list an
 
 ## Going live for the first time
 
-1. **Install and set up.** `npm install`, copy `.env.example` to `.env`, and fill in `TIKTOK_USERNAME` (no @). Gaz's voice is free and needs no keys.
+1. **Install and set up.** `npm install`, copy `.env.example` to `.env`, Your username (`itsgazthegull`) is already in `config/tiktok.config.json`; `TIKTOK_USERNAME` in `.env` overrides it. Gaz's voice is free and needs no keys.
 2. **Gift names.** In `config/gifts.config.json`, rename `SAVE_GIFT` to the exact name of your save gift. Check the others are spelled as TikTok spells them.
 3. **Music (optional).** Drop your files in `assets/audio/` and set the clips in `game.config.json` → `audio` (and `heroTrack`). Use the panel's clip buttons to check the timing.
 4. **Start it.** `npm start`, open the game window, then in the panel's **Gaz's voice** box pick his voice and press preview. You should hear him through your speakers.
@@ -336,4 +336,4 @@ The real TikTok gift pictures show on the gift pop-up cards, in the gift list an
 
 ## Keys
 
-Copy `.env.example` to `.env`. You need your TikTok username (`TIKTOK_USERNAME`); `TIKTOK_SIGN_API_KEY` is optional. Gaz's voice is the free browser one; the optional paid ElevenLabs voice needs both `ELEVENLABS_API_KEY` and `ELEVENLABS_VOICE_ID`. `.env` is never committed.
+Copy `.env.example` to `.env`. Your TikTok username is in `config/tiktok.config.json` (`TIKTOK_USERNAME` overrides it); `TIKTOK_SIGN_API_KEY` is optional. Gaz's voice is the free browser one; the optional paid ElevenLabs voice needs both `ELEVENLABS_API_KEY` and `ELEVENLABS_VOICE_ID`. `.env` is never committed.

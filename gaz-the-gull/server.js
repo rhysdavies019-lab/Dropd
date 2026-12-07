@@ -179,7 +179,7 @@ const sessionLog = new SessionLog(path.join(here, 'data'));
 const feed = [];                         // recent feed lines, so a panel opened later still sees them
 let sessionRoom = null;
 const tiktok = new TikTokLink({
-  username: process.env.TIKTOK_USERNAME,
+  username: process.env.TIKTOK_USERNAME || ttConfig.username,   // .env wins, else config/tiktok.config.json
   signApiKey: process.env.TIKTOK_SIGN_API_KEY,
   simulate: /^(1|true|yes)$/i.test(process.env.TIKTOK_SIMULATE || ''),
   getOptions: () => ttConfig,
@@ -323,5 +323,5 @@ server.listen(PORT, () => {
   console.log(`  Test panel:             http://localhost:${PORT}/panel`);
   console.log(`  Character viewer:       http://localhost:${PORT}/viewer`);
   console.log(`  Voice:                  ${tts.enabled ? 'ElevenLabs (paid: both keys are set)' : 'free browser voice (pick it in the test panel)'}`);
-  console.log(`  TikTok:                 ${tiktok.username ? `@${tiktok.username}` : 'no username set (TIKTOK_USERNAME in .env)'} · ${ttMode()} mode${tiktok.simulate ? ' · SIMULATED' : ''}\n`);
+  console.log(`  TikTok:                 ${tiktok.username ? `@${tiktok.username}` : 'no username set (config/tiktok.config.json or TIKTOK_USERNAME in .env)'} · ${ttMode()} mode${tiktok.simulate ? ' · SIMULATED' : ''}\n`);
 });
