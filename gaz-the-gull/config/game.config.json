@@ -21,7 +21,7 @@
     "corner": "bottom-right",
     "widthPct": 40,
     "margin": 24,
-    "aiTag": true,
+    "aiTag": false,
     "heightRatio": 1.1
   },
   "maps": [
@@ -143,7 +143,9 @@
       "readSeconds": 2.2,
       "greetEverySeconds": 25,
       "greetJoins": true,
-      "quietSeconds": 60,
+      "quietSeconds": 35,
+      "antics": true,
+      "anticsGapSeconds": [12, 22],
       "messLineChance": 0.7,
       "likesGrumbleAt": 40,
       "likesGrumbleEvery": 45

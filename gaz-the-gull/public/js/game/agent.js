@@ -593,6 +593,7 @@ export class Agent {
     this.stats = this.stats || {}; const sk = this.reaction ? 'react' : this.state; this.stats[sk] = (this.stats[sk] || 0) + dt;
     const pl = this.player, mop = pl.mop;
     const modeSpeed = this.mode === 'slow' ? 0.35 : 1;
+    this.watchdog(dt);
     if (this.reaction) { this.updateReaction(dt); return; }
     this.timer -= dt; this.stateT = (this.stateT || 0) + dt;
 
@@ -681,6 +682,40 @@ export class Agent {
         break;
       }
     }
+  }
+
+  // never let him stand frozen: if he hasn't moved or turned for a while when he should be working,
+  // drop whatever he was doing, step towards open floor and pick something new
+  watchdog(dt) {
+    const pl = this.player;
+    if (this.mode === 'pause') { this.wd = null; return; }
+    const w = (this.wd ||= { x: pl.x, z: pl.z, yaw: pl.yaw, t: 0, rt: 0 });
+    if (this.reaction) {
+      w.rt += dt;
+      if (w.rt > 12) { this.endReaction(); w.rt = 0; this.set('think', 0.2); this.hooks.onStuck?.('reaction'); }
+    } else w.rt = 0;
+    const moved = Math.hypot(pl.x - w.x, pl.z - w.z) > 0.3 || Math.abs(angDiff(pl.yaw, w.yaw)) > 0.5;
+    if (moved || this.reaction || this.state === 'celebrate' || this.state === 'look' || (this.state === 'think' && this.timer > 0)) {
+      w.x = pl.x; w.z = pl.z; w.yaw = pl.yaw; w.t = 0; return;
+    }
+    w.t += dt;
+    const limit = ['mop', 'scrub', 'stare'].includes(this.state) ? 25 : 6;
+    if (w.t < limit / (this.mode === 'slow' ? 0.35 : 1)) return;
+    this.unstick(this.state);
+    w.x = pl.x; w.z = pl.z; w.yaw = pl.yaw; w.t = 0;
+  }
+  unstick(why) {
+    const pl = this.player, p = this.world.pool;
+    if (this.lane) { this.lane.done = true; if (this.lanes[this.laneIdx] === this.lane) this.laneIdx++; this.lane = null; }
+    this.task = null; this.waypoints = null; this.turn = null; this.patch = null; this.resumeLane = null;
+    pl.lookPoint = null; pl.speed = 0;
+    for (const k in pl.fxT) pl.fxT[k] = 0;
+    const cx = (p.x0 + p.x1) / 2, cz = (p.z0 + p.z1) / 2, d = Math.hypot(cx - pl.x, cz - pl.z) || 1;
+    [pl.x, pl.z] = this.clampBody(pl.x + (cx - pl.x) / d * 0.8, pl.z + (cz - pl.z) / d * 0.8);
+    pl.yaw = Math.atan2(cx - pl.x, cz - pl.z);
+    this.planVersion++;
+    this.set('think', 0.2);
+    this.hooks.onStuck?.(why);
   }
 
   arrive() {

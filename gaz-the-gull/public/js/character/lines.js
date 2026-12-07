@@ -107,6 +107,21 @@ export const LINES = {
   ],
 
   // ---------------------------------------------------------------- the countdown
+  // ---------------------------------------------------------------- little bits he does on his own between chat
+  antics: [
+    "Nobody look at the deep end. I mean it.",
+    "Mate. MATE. Who keeps leaving crisps by the steps?",
+    "I'm not talking to the left corner today. It knows why.",
+    "Right… right. Deep breaths, Gaz.",
+    "Is that a… no. No it isn't. Moving on.",
+    "This mop's been with me longer than any of you lot.",
+    "Mop, mop, mop. That's the job. That's the whole job.",
+    "Someone's watching from the bushes. I can feel it.",
+    "Lovely. Spotless. For about four seconds.",
+    "I used to have dreams, you know. Big dreams. Seaside dreams.",
+    "Little dance? Little dance. Don't tell anyone.",
+    "Oi. Camera. Stop zooming in on my bad side.",
+  ],
   countdown_start: ["IT'S CLEAN! Nobody move. NOBODY. TOUCH. ANYTHING.", "Look at that floor. LOOK at it. Countdown's on!", "Spotless! Ten seconds, people. Ten seconds of peace."],
   countdown_tick: { 3: ["THREE...", "Three... don't you dare..."], 2: ["TWO...", "Two... nearly..."], 1: ["ONE...", "One... ONE..."] },
   countdown_broken: {

@@ -85,6 +85,7 @@ const agent = new Agent({
     onScrub: () => log('stubborn stain: scrubbing it'),
     onDecide: (m, go) => log(go ? 'big mess: going to deal with it' : 'small mess: carries on, back for it later'),
     onBreather: (k) => log(`breather at the end of the lane (${k.join(', ')})`),
+    onStuck: (why) => log(`Gaz got stuck (${why}): unstuck him and picked something new`),
   },
 });
 

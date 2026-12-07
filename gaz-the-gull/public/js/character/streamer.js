@@ -14,7 +14,10 @@ const DEFAULTS = {
   readSeconds: 2.2,            // leaning in at the monitor
   maxMessageAgeSeconds: 40,    // older messages are skipped
   greetEverySeconds: 25,       // batched welcomes
-  quietSeconds: 60,            // nothing happening for this long: he starts a topic
+  quietSeconds: 35,            // nothing happening for this long: he starts a topic
+  antics: true,                // little bits on his own when nothing's going on (a dance, a side-eye, a mutter)
+  anticsGapSeconds: [12, 22],
+  anticsTalkChance: 0.45,
   messLineChance: 0.7,         // how often a mess reaction comes with a line
   likesGrumbleEvery: 45,       // at most one moan about likes per this many seconds
   likesGrumbleAt: 40,          // likes in the last 10 s before he moans
@@ -41,6 +44,7 @@ export class Streamer {
     this.t = 0;
     this.nextLikeReminder = this.likeGap() * 0.6;
     this.nextRead = this.gap();
+    this.nextAntic = 8;
     this.nextGreet = this.c.greetEverySeconds;
     this.lastActivity = 0;       // last time anything happened (chat, gift, follow, Gaz talking)
     this.lastLikesMoan = -999;
@@ -130,10 +134,38 @@ export class Streamer {
       const recent = this.recentLikes.reduce((s, [, n]) => s + n, 0);
       if (recent < this.c.likeReminderQuietLikes) { this.say(pick(LINES.like_reminder), { gesture: Math.random() < 0.5 ? 'point' : 'talk' }); return; }
     }
-    // 4. quiet for a minute: start something
+    // 4. quiet for a bit: start something
     if (this.t - this.lastActivity >= this.c.quietSeconds) {
       this.say(pick(LINES.quiet), { gesture: Math.random() < 0.3 ? 'point' : 'talk' });
+      return;
     }
+    // 5. nothing to do: a little bit of business so he's never just sat there
+    if (this.c.antics && this.t >= this.nextAntic) {
+      const [a, b] = this.c.anticsGapSeconds;
+      this.nextAntic = this.t + a + Math.random() * (b - a);
+      this.antic();
+    }
+  }
+  antic() {
+    const BITS = [
+      { gesture: 'dance', fx: 'boogie', emotion: 'hype' },
+      { gesture: 'side_eye', emotion: 'smug' },
+      { gesture: 'facepalm', emotion: 'muttering' },
+      { gesture: 'laugh', emotion: 'hype' },
+      { gesture: 'deadpan', emotion: 'deadpan' },
+      { gesture: 'point', emotion: 'smug' },
+      { gesture: 'shock', emotion: 'outraged' },
+      { gesture: 'nod', emotion: 'chill' },
+      { gesture: 'slump', emotion: 'muttering' },
+    ];
+    const bit = BITS[Math.floor(Math.random() * BITS.length)];
+    this.log(`Gaz antic: ${bit.gesture}`);
+    if (Math.random() < this.c.anticsTalkChance) { this.say(pick(LINES.antics), { gesture: bit.gesture, emotion: bit.emotion }); return; }
+    const ms = bit.gesture === 'dance' ? 3500 : undefined;
+    this.busyUntil = this.t + (ms || 2400) / 1000;
+    if (bit.fx) this.ch.fx(bit.fx, true, ms || 2400);
+    this.ch.room.emote(bit.emotion, 2000);
+    this.ch.run(bit.gesture, ms ? { ms } : {});
   }
   // the newest message with the most to react to
   choose() {
