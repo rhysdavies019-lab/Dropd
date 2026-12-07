@@ -96,6 +96,11 @@ export class Props {
   dispose() { this.clear(); for (const b of this.bins) this.scene.remove(b.mesh); this.bins = []; }
   clear() { for (const o of this.items) this.scene.remove(o.mesh); this.items = []; this.binnedThisRound = 0; }
   loose() { return this.items.filter((o) => o.state === 'loose'); }
+  // send an object flying into the nearest bin right now (Team Gaz auto-bin, end of round)
+  binNow(o) {
+    if (o.state !== 'loose') return;
+    o.state = 'binning'; o.t = 0; o.bin = this.nearestBin(o.x, o.z); o.sx = o.x; o.sz = o.z;
+  }
   nearestBin(x, z) {
     let best = null, bd = Infinity;
     for (const b of this.bins) { const d = Math.hypot(b.x - x, b.z - z); if (d < bd) { bd = d; best = b; } }

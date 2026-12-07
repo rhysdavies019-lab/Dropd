@@ -12,6 +12,9 @@ import { Sfx } from './sfx.js';
 import { GazRig } from '../gaz-rig.js';
 import { Post } from './post.js';
 import { connect } from '../link.js';
+import { EventQueue } from './events.js';
+import { Reactions } from './reactions.js';
+import { Effects } from './effects.js';
 
 const params = new URLSearchParams(location.search);
 const $ = (id) => document.getElementById(id);
@@ -26,6 +29,7 @@ function fit() {
 addEventListener('resize', fit); fit();
 
 let cfg = await (await fetch('/api/config')).json();
+let gifts = await (await fetch('/api/gifts')).json();
 await Promise.all(['Bangers', 'Permanent Marker', 'Patrick Hand'].map((f) => document.fonts.load(`40px "${f}"`)));
 
 // ---------------------------------------------------------------- renderer
@@ -60,6 +64,25 @@ const agent = new Agent({
   },
 });
 
+// ---------------------------------------------------------------- viewers: events → effects + Gaz reactions
+const events = new EventQueue(() => gifts);
+const effects = new Effects({
+  scene, player, agent, sfx, fx: { bubbles, sparkles, confetti }, getGifts: () => gifts,
+  hooks: {
+    label: (ev, x, z) => nameTag(ev, x, z),
+    spawnObject: (ev, kind, x, z) => { props.spawn(kind, x, z, { drop: true }); session.objTotal++; credit(ev, 'chaos', objUnits() * UNIT_SCALE); },
+    creditObject: (ev) => credit(ev, 'gaz', objUnits() * UNIT_SCALE),
+    flash: (v) => { flashT = Math.max(flashT, v); },
+  },
+});
+const reactions = new Reactions({ agent, getRig: () => gaz, log: (t) => log(t) });
+// who added / removed how much dirt (team tug bar + per-gifter wreck counter)
+const teams = { chaos: { units: 0, coins: 0 }, gaz: { units: 0, coins: 0 } };
+const wreckers = new Map();        // user → { nickname, units, wrecks }
+let creditPending = new Map();     // since the last measure: `${team}|${user}` → { ev, team, units }
+let lastTop = '';
+const tags = [];
+
 function loadMap(i) {
   mapIndex = ((i % MAPS.length) + MAPS.length) % MAPS.length;
   if (world) { scene.remove(dirt.mesh, dirt.wetMesh); dirt.tex.dispose(); dirt.wetTex.dispose(); props.dispose(); world.dispose(); }
@@ -71,6 +94,7 @@ function loadMap(i) {
   props = new Props(scene, world, (n) => sfx.play(n));
   dirt.blockers = props.bins.map((b) => ({ x: b.x, z: b.z, r: 0.5 }));
   player.world = world; agent.world = world; agent.dirt = dirt; agent.props = props;
+  effects.setWorld(world, dirt, props);
   window.dbg && Object.assign(window.dbg, { dirt, props, world });
   // start at the shallow end, looking down the pool
   agent.reset(rnd(-3, 3), world.pool.z0 + 2.5, 0);
@@ -96,7 +120,10 @@ async function mountFacecam() {
     gaz = window.gaz = new GazRig($('facecam-inner').querySelector('svg'), {
       gameDir: { x: corner.includes('right') ? -0.7 : 0.7, y: corner.includes('bottom') ? -0.7 : 0.7 },
     });
+    updateWanted();
   }
+  // when Gaz glances at "the corner" in first person, he looks towards where his desk cam sits
+  agent.corner = { yaw: corner.includes('right') ? -0.55 : 0.55, pitch: corner.includes('bottom') ? -0.2 : 0.35 };
 }
 await mountFacecam();
 
@@ -121,6 +148,8 @@ function startRound(n = session.round + 1, { nextMap = true } = {}) {
   for (let i = 0; i < nObj; i++) props.spawn(OBJECT_KINDS[i % OBJECT_KINDS.length]);
   session.objTotal = nObj;
   dirt.measure(); dirt.peak = dirt.remaining; prevGrid = null;
+  if (gifts.teams?.resetEachRound !== false) resetTeams();
+  if (gifts.wreckers?.resetEachRound) { wreckers.clear(); renderWreckers(); updateWanted(); }
   unitsLeft = shownUnits = Math.round((dirt.remaining + nObj * objUnits()) * UNIT_SCALE); shownLeft = 100;
   banner(`ROUND ${n}\n${world.name.toUpperCase()}`, 2600);
   sfx.play('squelch');
@@ -142,6 +171,7 @@ function winRound() {
   dirt.g.clearRect(0, 0, dirt.cw, dirt.ch); dirt.dirty = true;
   for (const o of props.loose()) { o.state = 'binning'; o.t = 0; o.bin = props.nearestBin(o.x, o.z); o.sx = o.x; o.sz = o.z; }
   dirt.measure();
+  effects.clear();
   agent.celebrate(session.celebrateT);
   confetti.burst(player.x, world.floorY(player.x, player.z) + 3, player.z + 2, 420, 3.5);
   banner('POOL\nCLEAN!', (session.celebrateT - 0.5) * 1000);
@@ -160,11 +190,12 @@ function banner(text, ms = 2000) {
   bannerTimer = setTimeout(() => { b.className = 'show hide'; }, ms);
 }
 const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-let shownLeft = 100, pendingPop = null, popBase = null, unitsLeft = 0, shownUnits = 0;
+let shownLeft = 100, unitsLeft = 0, shownUnits = 0;
 const UNIT_SCALE = 8;   // turns the measured dirt into a big, satisfying number
-function counterPop(text, sub) {
+function counterPop(text, sub, color) {
   const el = $('hud-pop');
-  el.innerHTML = `<b>${text}</b><span>${sub}</span>`;
+  el.innerHTML = `<b>${text}</b><span>${esc(sub)}</span>`;
+  el.style.color = color || '';
   el.className = ''; void el.offsetWidth; el.className = 'show';
 }
 function hud(pct, dt) {
@@ -196,25 +227,27 @@ function log(text) { link?.send({ type: 'log', text }); }
 link = connect('game', (msg) => {
   if (msg.type === 'config' && msg.config) { cfg = Object.assign(cfg, msg.config); agent.cfg = cfg; player.cfg = cfg; post?.apply(cfg); mountFacecam(); }
   if (msg.type === 'cmd') command(msg);
+  if (msg.type === 'gifts' && msg.gifts) { gifts = msg.gifts; renderGiftList(); applyHudToggles(); }
 });
 window.command = command;
-window.dbg = { agent, player, dirt, props, session };   // handy from the dev console too
+window.dbg = { agent, player, dirt, props, session, effects, reactions, events, teams, wreckers };   // handy from the dev console too
 
 function command(c) {
   if (c.target === 'gaz') { if (!gaz) return; if (c.mood) gaz.setMood(c.mood); else gaz.run(c.state); return; }
   const near = () => { const a = rnd(-0.8, 0.8); return [player.x + Math.sin(player.yaw + a) * rnd(2, 4.5), player.z + Math.cos(player.yaw + a) * rnd(2, 4.5)]; };
   switch (c.cmd) {
     case 'mess': {
-      const [x, z] = c.where === 'near' ? near() : [null, null];
-      if (OBJECT_KINDS.includes(c.kind)) {
-        const [ox, oz] = c.where === 'near' ? near() : [undefined, undefined];
-        props.spawn(c.kind, ox, oz, { drop: true }); session.objTotal++;
-      } else dirt.paint(c.kind, x, z, c.scale || rnd(0.9, 1.4));
+      const who = { user: c.sender || 'test panel', nickname: c.sender || c.kind.toUpperCase(), team: 'chaos' };
+      const [x, z] = c.where === 'near' ? near() : dirt.randomPoint(1.2);
+      if (OBJECT_KINDS.includes(c.kind)) effects.hooks.spawnObject(who, c.kind, x, z);
+      else effects.paint(who, c.kind, x, z, c.scale || rnd(0.9, 1.4));
       sfx.play(OBJECT_KINDS.includes(c.kind) ? 'pop' : 'squelch');
-      pendingPop = c.sender || c.kind.toUpperCase();
       log(`+ ${c.kind}${c.where === 'near' ? ' (near Gaz)' : ''}`);
       break;
     }
+    case 'event': events.push(c.event || {}); break;
+    case 'events': for (const e of c.events || []) events.push(e); break;
+    case 'teams': if (c.action === 'reset') { resetTeams(); wreckers.clear(); renderWreckers(); updateWanted(); } break;
     case 'round':
       if (c.action === 'win') winRound();
       if (c.action === 'new') { session.binned += props.binnedThisRound; startRound(); }
@@ -266,23 +299,20 @@ function frame(now) {
         if (n === 1) sfx.play('ting');
       }
     }
-    if (pendingPop) { popBase = 100 - pct; }
-    const unitsBefore = unitsLeft;
+    creditFromGrid(before, dirt.grid);
     pct = cleanPct();
     unitsLeft = Math.round((dirt.remaining + props.loose().length * objUnits()) * UNIT_SCALE);
-    if (pendingPop && popBase != null) {
-      const added = unitsLeft - unitsBefore;
-      if (added > 50) counterPop(`+${added.toLocaleString('en-GB')}`, pendingPop);
-      pendingPop = null; popBase = null;
-    }
+    showCreditPop();
     // done when it's clean enough, or when only invisible specks are left that the AI can't find
     if (session.state === 'playing' && props.loose().length === 0 && (pct >= cfg.rounds.winAtPct || (agent.noDirt && pct > 95))) winRound();
   }
   hud(pct, real);
+  updateTags(real, overview ? overCam : player.camera);
+  updateGiftList(real);
   statusT -= real;
   if (statusT <= 0) {
     statusT = 0.5;
-    link.send({ type: 'status', pct: Math.round(pct * 10) / 10, round: session.round, roundsWon: session.roundsWon, area: Math.round(agent.areaMopped), loose: props.loose().length, binned: session.binned + props.binnedThisRound, state: agent.state, mode: agent.mode, fps: Math.round(fps), skill: cfg.player.skill, speed: timeScale, roundTime: Math.round(gameTime.round) });
+    link.send({ type: 'status', teams: { chaos: Math.round(teams.chaos[scoreKey()]), gaz: Math.round(teams.gaz[scoreKey()]), by: scoreKey() }, wanted: topWreckers(3).map((w) => `${w.nickname} ${Math.round(w.units)}`), queue: events.queue.length, effects: effects.active.map((e) => e.ev?.effect), mood: reactions.mood, likes: Math.round(effects.likes), pct: Math.round(pct * 10) / 10, round: session.round, roundsWon: session.roundsWon, area: Math.round(agent.areaMopped), loose: props.loose().length, binned: session.binned + props.binnedThisRound, state: agent.state, mode: agent.mode, fps: Math.round(fps), skill: cfg.player.skill, speed: timeScale, roundTime: Math.round(gameTime.round) });
   }
 
   if (overview) {
@@ -299,6 +329,11 @@ function step(dt) {
     session.celebrateT -= dt;
     if (session.celebrateT <= 0) { session.binned += props.binnedThisRound; startRound(); }
   }
+  // viewer events wait (not lost) while the round-win celebration plays
+  const ev = session.state === 'playing' ? events.next(dt) : null;
+  if (ev) handleEvent(ev);
+  effects.update(dt);
+  reactions.update(dt);
   agent.update(dt);
   player.update(dt, agent.k);
   const r = agent.applyMop(dt);
@@ -307,6 +342,191 @@ function step(dt) {
   }
   props.update(dt);
 }
+
+// ---------------------------------------------------------------- viewer events
+function handleEvent(ev) {
+  const G = gifts;
+  if (ev.type === 'gift') {
+    const e = effects.start(ev);
+    // every gift effect gets a Gaz reaction: the first-person body stops scrubbing and the desk cam reacts too
+    const id = reactions.react({ team: ev.team, tier: ev.tier, focus: e.focus, lead: e.lead, fp: e.fp, hold: e.hold, coins: ev.coins * ev.count });
+    teams[ev.team].coins += ev.coins * ev.count;
+    if (ev.team === 'chaos') wrecker(ev).wrecks++;
+    card(ev.team, ev.nickname, `${ev.gift || 'gift'}${ev.count > 1 ? ` x${ev.count}` : ''}`, LABELS[ev.effect] || ev.effect, ev.combo > 1 ? `COMBO x${ev.combo}` : '');
+    if (ev.comboUp) banner(`COMBO x${ev.combo}!`, 1400);
+    log(`gift: ${ev.nickname} · ${ev.gift || '?'} x${ev.count} → ${ev.team} ${ev.effect} (${ev.tier})${ev.combo > 1 ? ` combo ${ev.combo}` : ''} · reaction ${id}`);
+    renderTeams();
+  } else if (ev.type === 'like') {
+    if (effects.addLikes(ev.likes || 1)) {
+      const L = G.likes || {};
+      const boost = { type: 'gift', user: 'likes', nickname: 'LIKES', team: 'gaz', effect: 'speed_boost', tier: 'small', count: 1, coins: 1, power: 1, params: { seconds: L.boostSeconds || 8, speed: L.boostSpeed || 1.3 } };
+      const e = effects.start(boost);
+      reactions.react({ team: 'gaz', tier: 'small', focus: e.focus, coins: 1 });
+      $('likes').className = ''; void $('likes').offsetWidth; $('likes').className = 'full';
+      card('viewer', 'LIKES METER FULL!', 'thanks for all the taps', 'SPEED BOOST');
+      log('likes meter full: speed boost');
+    }
+  } else if (ev.type === 'follow') {
+    effects.addDuckling(ev);
+    card('viewer', ev.nickname, 'followed', 'NEW DUCKLING');
+    if (gaz && !gaz.busy) gaz.run('nod');
+    log(`follow: ${ev.nickname} (duckling added)`);
+  } else if (ev.type === 'chat') {
+    const C = G.chat || {};
+    const now = performance.now() / 1000;
+    if (now - lastChat >= (C.minGapSeconds ?? 6) && reactions.readChat(C.readSeconds || 3.5)) { lastChat = now; log(`chat: ${ev.nickname}: ${ev.text} (Gaz reads it)`); }
+    else log(`chat: ${ev.nickname}: ${ev.text}`);
+  } else if (ev.type === 'share') {
+    card('viewer', ev.nickname, 'shared the stream', '');
+    log(`share: ${ev.nickname}`);
+  }
+}
+const LABELS = {
+  footprints: 'MUDDY FOOTPRINTS', crumbs_cans: 'CRUMBS & CANS', seagulls: 'SEAGULL GANG', slime_bucket: 'SLIME BUCKET',
+  soggy_mop: 'SOGGY SCRUBBER', sewage: 'SEWAGE LEAK', mud_cannon: 'MUD CANNON', slip: 'SLIPPERY FLOOR', flicker: 'LIGHTS OUT',
+  storm: 'STORM', green_refill: 'GREEN WATER', giant_duck: 'GIANT DUCK',
+  speed_boost: 'SPEED BOOST', super_mop: 'SUPER SCRUBBER', auto_bin: 'AUTO-BIN', ride_on: 'RIDE-ON SCRUBBER', power_wash: 'POWER WASH',
+};
+function esc(t) { return String(t).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch])); }
+let lastChat = -1e9;
+
+// ---------------------------------------------------------------- credit
+function scoreKey() { return gifts.teams?.scoreBy === 'coins' ? 'coins' : 'units'; }
+function resetTeams() { teams.chaos = { units: 0, coins: 0 }; teams.gaz = { units: 0, coins: 0 }; renderTeams(); }
+function wrecker(ev) {
+  let w = wreckers.get(ev.user);
+  if (!w) wreckers.set(ev.user, (w = { user: ev.user, nickname: ev.nickname, units: 0, wrecks: 0 }));
+  w.nickname = ev.nickname;
+  return w;
+}
+function credit(ev, team, units) {
+  if (!ev || !(units > 0)) return;
+  teams[team].units += units;
+  if (team === 'chaos' && ev.user !== 'test panel') wrecker(ev).units += units;
+  const k = `${team}|${ev.user}`, c = creditPending.get(k) || { ev, team, units: 0 };
+  c.units += units; creditPending.set(k, c);
+}
+// compare the dirt grid before/after: increases go to whoever painted the mess;
+// decreases are shared out to the Team Gaz boosts that were running (their part of the cleaning)
+function creditFromGrid(before, after) {
+  let inc = 0, dec = 0;
+  for (let i = 0; i < after.length; i++) { const d = after[i] - before[i]; if (d > 0) inc += d; else dec -= d; }
+  const cellUnits = (dirt.cell * dirt.ppm / 3) ** 2 * UNIT_SCALE;
+  inc *= cellUnits; dec *= cellUnits;
+  const { weights, owners } = effects.takeWeights();
+  let wsum = 0; for (const w of weights.values()) wsum += w;
+  if (inc > 1 && wsum > 0) for (const [user, w] of weights) credit(owners.get(user), 'chaos', inc * w / wsum);
+  const shares = effects.cleanShares();
+  if (dec > 1 && shares.size) {
+    let ssum = 0; for (const s of shares.values()) ssum += s.share;
+    const total = Math.min(0.95, ssum);
+    if (ssum > 0) for (const s of shares.values()) credit(s.ev, 'gaz', dec * total * s.share / ssum);
+  }
+}
+function showCreditPop() {
+  if (!creditPending.size) return;
+  let best = null; for (const c of creditPending.values()) if (!best || c.units > best.units) best = c;
+  creditPending = new Map();
+  renderTeams(); renderWreckers(); updateWanted();
+  if (best.units < 40) return;
+  const n = Math.round(best.units).toLocaleString('en-GB');
+  if (best.team === 'chaos') counterPop(`+${n}`, best.ev.nickname, '#ff5a4a');
+  else counterPop(`-${n}`, best.ev.nickname, '#8df07a');
+}
+function renderTeams() {
+  const k = scoreKey(), c = teams.chaos[k], g = teams.gaz[k];
+  $('team-chaos').textContent = Math.round(c).toLocaleString('en-GB');
+  $('team-gaz').textContent = Math.round(g).toLocaleString('en-GB');
+  const share = c + g > 0 ? c / (c + g) : 0.5, pc = 8 + share * 84;
+  $('tug-chaos').style.width = `${pc}%`;
+  $('tug-knot').style.left = `${pc}%`;
+}
+function topWreckers(n) { return [...wreckers.values()].filter((w) => w.units > 0).sort((a, b) => b.units - a.units).slice(0, n); }
+function renderWreckers() {
+  const list = topWreckers(gifts.wreckers?.top || 3);
+  const html = list.map((w) => `<li><span>${esc(w.nickname)}</span><b>${Math.round(w.units).toLocaleString('en-GB')}</b></li>`).join('');
+  const el = $('wreck-list');
+  if (el.innerHTML === html) return;
+  el.innerHTML = html;
+  if (list[0] && list[0].user !== lastTop) { el.firstChild?.classList.add('flash'); lastTop = list[0].user; }
+}
+// the top wrecker's name goes on the WANTED poster on Gaz's corkboard
+function updateWanted() {
+  const t = gaz && document.querySelector('#facecam #wanted-name');
+  if (!t) return;
+  const top = gifts.wreckers?.wantedPoster === false ? null : topWreckers(1)[0];
+  const name = (top ? top.nickname : 'GAZ THE GULL').toUpperCase().slice(0, 18);
+  if (t.textContent === name) return;
+  t.textContent = name;
+  t.setAttribute('font-size', String(Math.min(30, Math.floor(300 / Math.max(10, name.length)))));
+}
+
+// ---------------------------------------------------------------- pop-up cards, name tags, likes, gift list
+function card(team, who, what, fx, combo = '') {
+  if (gifts.labels?.cards === false) return;
+  const box = $('cards'), el = document.createElement('div');
+  el.className = `gcard ${team}`;
+  el.innerHTML = `<div class="who">${combo ? `<span class="combo">${esc(combo)}</span>` : ''}${esc(who)}</div><div class="what">${esc(what)}</div>${fx ? `<div class="fx">${esc(fx)}</div>` : ''}`;
+  box.prepend(el);
+  while (box.children.length > 3) box.lastChild.remove();
+  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 450); }, 4200);
+}
+// the sender's name floats over the spot where their mess lands
+function nameTag(ev, x, z) {
+  if (gifts.labels?.names === false) return;
+  const el = document.createElement('div');
+  el.className = `ntag ${ev.team || 'viewer'}`;
+  el.textContent = ev.nickname;
+  $('tags').appendChild(el);
+  tags.push({ el, x, z, y: world.floorY(x, z), t: 0, life: gifts.labels?.nameSeconds || 4.5 });
+  while (tags.length > 8) tags.shift().el.remove();
+}
+const tagV = new THREE.Vector3();
+function updateTags(dt, cam) {
+  for (let i = tags.length - 1; i >= 0; i--) {
+    const g = tags[i]; g.t += dt;
+    if (g.t > g.life) { g.el.remove(); tags.splice(i, 1); continue; }
+    tagV.set(g.x, g.y + 0.7 + g.t * 0.12, g.z).project(cam);
+    const behind = tagV.z > 1 || Math.abs(tagV.x) > 1.1 || Math.abs(tagV.y) > 1.1;   // off screen: hide it
+    const sx = (tagV.x * 0.5 + 0.5) * 1080, sy = (-tagV.y * 0.5 + 0.5) * 1920;
+    const pop = Math.min(1, g.t / 0.25), fade = Math.min(1, (g.life - g.t) / 0.6);
+    g.el.style.opacity = behind ? 0 : fade;
+    g.el.style.transform = `translate(${Math.round(Math.max(20, Math.min(1060, sx)))}px, ${Math.round(Math.max(60, Math.min(1880, sy)))}px) translate(-50%, -100%) scale(${0.5 + pop * 0.5})`;
+  }
+  const L = gifts.likes || {};
+  $('likes-fill').style.height = `${Math.min(100, effects.likes / (L.perMeter || 300) * 100)}%`;
+}
+function applyHudToggles() {
+  $('teams').style.display = gifts.teams?.show === false ? 'none' : '';
+  $('wreckers').style.display = gifts.wreckers?.show === false ? 'none' : '';
+  $('likes').style.display = gifts.likes?.show === false ? 'none' : '';
+  $('team-chaos-name').textContent = gifts.teams?.chaosName || 'TEAM CHAOS';
+  $('team-gaz-name').textContent = gifts.teams?.gazName || 'TEAM GAZ';
+  renderTeams(); renderWreckers(); updateWanted();
+}
+// The gift list is OFF by default: constant on-screen gift instructions can get gifts restricted on a stream.
+// If it's switched on, 'rotate' shows one line at a time and 'scroll' runs a slow ticker, so it's never a static wall.
+let glItems = [], glIdx = 0, glT = 0;
+function renderGiftList() {
+  const GL = gifts.giftList || {}, el = $('giftlist');
+  el.className = GL.show ? `on ${GL.mode || 'rotate'}` : '';
+  if (!GL.show) { el.innerHTML = ''; glItems = []; return; }
+  const names = GL.items?.length ? GL.items : Object.keys(gifts.gifts || {});
+  glItems = names.filter((n) => gifts.gifts?.[n]).map((n) => {
+    const d = gifts.gifts[n];
+    return `<div class="gl-item">${esc(n.toUpperCase())} <i class="${d.team === 'gaz' ? 'g' : 'c'}">${esc(LABELS[d.effect] || d.effect)}</i></div>`;
+  });
+  if (GL.mode === 'static') el.innerHTML = `<div class="gl-box">${glItems.join('')}</div>`;
+  else if (GL.mode === 'scroll') el.innerHTML = `<div class="gl-box"><div class="gl-track" style="--dur:${Math.max(10, glItems.length * (GL.intervalSeconds || 7) / 2)}s">${glItems.join('')}${glItems.join('')}</div></div>`;
+  else { glIdx = 0; glT = 0; el.innerHTML = `<div class="gl-box">${glItems[0] || ''}</div>`; }
+}
+function updateGiftList(dt) {
+  const GL = gifts.giftList || {};
+  if (!GL.show || (GL.mode && GL.mode !== 'rotate') || glItems.length < 2) return;
+  glT += dt;
+  if (glT >= (GL.intervalSeconds || 7)) { glT = 0; glIdx = (glIdx + 1) % glItems.length; $('giftlist').innerHTML = `<div class="gl-box">${glItems[glIdx]}</div>`; }
+}
+renderGiftList(); applyHudToggles();
 
 function render(cam) {
   if (post) return post.render(cam);

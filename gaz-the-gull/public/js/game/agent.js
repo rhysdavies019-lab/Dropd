@@ -5,6 +5,13 @@
 const rnd = (a, b) => a + Math.random() * (b - a);
 const lerp = (a, b, t) => a + (b - a) * t;
 const MIN = 0.006;   // a grid cell with less than this much dirt counts as clean
+const env = (p, a = 0.15, b = 0.25) => { const k = Math.max(0, Math.min(1, p / a, (1 - p) / b)); return k * k * (3 - 2 * k); };
+const bump = (p, a, b) => (p > a && p < b ? Math.sin((p - a) / (b - a) * Math.PI) : 0);
+// how long each first-person reaction move lasts (s)
+export const REACT_KINDS = {
+  glance: 1.1, stop_stare: 2.0, double_take: 1.9, head_shake: 1.6, sigh: 1.8, slump: 2.8, drop: 3.6, rage_shake: 2.2,
+  tumble: 4.2, look_up: 1.7, happy_bounce: 1.7, fist_pump: 1.9, look_corner: 2.0, facepalm: 2.4, read_chat: 3.5, aim: 4,
+};
 const angDiff = (a, b) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
 
 export class Agent {
@@ -18,6 +25,9 @@ export class Agent {
     this.sloppy = 0;               // 0..1 extra sloppiness (chaos mood, Phase 2)
     this.speedMul = 1;             // boosts (Phase 2)
     this.mopMul = 1;               // super-mop / soggy mop (Phase 2)
+    this.sizeMul = 1;              // bigger cleaning footprint (super-mop, ride-on)
+    this.reaction = null;          // a reaction move in progress: scrubbing pauses while it plays
+    this.corner = { yaw: -0.55, pitch: -0.2 };   // where to look to glance at the desk cam corner
     this.areaMopped = 0;           // m² swept with the mop down
     this.lastPatch = null;
     this.ignore = [];              // cells he decided to leave for now: { x, z, until }
@@ -36,7 +46,83 @@ export class Agent {
     pl.head.set(x + Math.sin(yaw) * 2.2, this.world.floorY(x, z), z + Math.cos(yaw) * 2.2);
     this.set('think', 0.8); this.task = null; this.ignore = [];
   }
-  celebrate(seconds) { this.set('celebrate', seconds); this.player.speed = 0; }
+  celebrate(seconds) { this.set('celebrate', seconds); this.player.speed = 0; this.endReaction(); }
+
+  // ---------------------------------------------------------------- reactions (gifts, chat)
+  // kinds: list of REACT_KINDS played in order. focus: world point to look at (may move). hold: length for aim/read_chat.
+  react(kinds, focus, hold) {
+    if (this.state === 'celebrate') return 1.5;
+    const list = kinds.filter((k) => REACT_KINDS[k]).map((k) => ({ k, d: (k === 'aim' || k === 'read_chat') && hold ? hold : REACT_KINDS[k] }));
+    if (!list.length) return 0;
+    if (this.reaction) this.endReaction(true);
+    this.reaction = { list, i: 0, t: 0, total: 0, focus };
+    return list.reduce((s, x) => s + x.d, 0);
+  }
+  endReaction(keepFx) {
+    const r = this.reaction; if (!r) return;
+    this.reaction = null;
+    const pl = this.player;
+    if (!keepFx) for (const k in pl.fxT) pl.fxT[k] = 0;
+    pl.fx.shake = 0; pl.lookPoint = null;
+    if (this.patch) this.patch.start += r.total;          // the reaction doesn't count against his patch time
+    if (this.state === 'walk') this.timer += r.total;
+  }
+  updateReaction(dt) {
+    const r = this.reaction, pl = this.player, mop = pl.mop, T = pl.fxT;
+    const cur = r.list[r.i];
+    r.t += dt; r.total += dt;
+    const p = Math.min(1, r.t / cur.d), e = env(p), t = r.t;
+    const f = r.focus || { x: pl.x + pl.forward[0] * 3, y: this.world.floorY(pl.x, pl.z), z: pl.z + pl.forward[1] * 3 };
+    if (f.y == null) f.y = this.world.floorY(f.x, f.z);
+    for (const k in T) T[k] = 0;
+    pl.fx.shake = 0;
+    pl.speed = lerp(pl.speed, 0, 1 - Math.exp(-7 * dt));
+    mop.down = false; mop.lateral *= 0.92;
+    switch (cur.k) {
+      case 'glance': pl.lookAt(f); break;
+      case 'stop_stare': pl.lookAt(f); T.roll = Math.sin(t * 9) * 0.035 * bump(p, 0.3, 0.75); break;
+      case 'double_take':
+        if (p < 0.22 || p > 0.45) pl.lookAt(f); else pl.look(0, -0.4);
+        T.pitch = 0.1 * bump(p, 0.45, 0.62); T.y = 0.05 * bump(p, 0.45, 0.62);
+        break;
+      case 'head_shake': pl.lookAt(f); T.yaw = Math.sin(t * 13) * 0.1 * e; break;
+      case 'sigh': pl.look(0, -0.6); T.y = -0.09 * e; T.pitch = -0.12 * e; break;
+      case 'slump': pl.look(0, -0.8); T.y = -0.26 * e; T.pitch = -0.3 * e; T.roll = 0.08 * e; break;
+      case 'drop':
+        // lets go of the machine: still staring at whatever did it, the T-bar clatters down into view
+        if (r.focus) pl.lookAt(f); else pl.lookAt({ x: pl.head.x, y: pl.head.y, z: pl.head.z });
+        T.drop = env(p, 0.1, 0.2); T.pitch = -0.22 * e; T.y = -0.12 * e;
+        if (p < 0.08) pl.fx.shake = 0.04;
+        break;
+      case 'rage_shake':
+        pl.lookAt(f); pl.fx.shake = 0.05 * e; T.lift = 0.12 * e;
+        mop.lateral = Math.sin(t * 28) * 0.35 * e;
+        break;
+      case 'tumble': {
+        // feet go, falls flat on his back staring at the sky, then scrambles up
+        const k = env(p, 0.09, 0.28);
+        pl.look(0, 0);
+        T.pitch = 1.05 * k + Math.sin(t * 2) * 0.02 * k; T.roll = 0.45 * k; T.y = -1.12 * k; T.drop = Math.min(1, k * 1.3);
+        if (p < 0.12) pl.fx.shake = 0.07;
+        break;
+      }
+      case 'look_up': pl.look(Math.sin(t * 0.9) * 0.25, 0.72); break;
+      case 'happy_bounce': pl.look(0, 0.08); T.y = Math.abs(Math.sin(t * 8)) * 0.1 * e; mop.lateral = Math.sin(t * 8) * 0.15 * e; break;
+      case 'fist_pump': pl.look(0, 0.15); T.lift = e * (0.28 + 0.08 * Math.sin(t * 14)); T.y = Math.abs(Math.sin(t * 7)) * 0.05 * e; break;
+      case 'look_corner': pl.look(this.corner.yaw, this.corner.pitch); T.roll = -0.05 * e; break;
+      case 'facepalm': pl.look(0, -0.25); T.palm = env(p, 0.18, 0.25); T.pitch = -0.1 * e; break;
+      case 'read_chat': {
+        // keeps going, slowly, glancing at the corner where chat is
+        const reading = p > 0.1 && p < 0.85;
+        if (reading) pl.look(this.corner.yaw, this.corner.pitch); else pl.lookPoint = null;
+        mop.down = true; mop.lateral = Math.sin(t * 2) * 0.2;
+        if (this.state === 'walk' && this.walkTarget) { this.turnToward(this.walkTarget.x, this.walkTarget.z, dt, 1); this.walk(dt, 0.35); }
+        break;
+      }
+      case 'aim': pl.lookAt(f); break;
+    }
+    if (p >= 1) { r.i++; r.t = 0; if (r.i >= r.list.length) this.endReaction(); }
+  }
 
   // ---------------------------------------------------------------- choosing what to do
   chooseDirt() {
@@ -163,9 +249,10 @@ export class Agent {
   // ---------------------------------------------------------------- per frame
   update(dt) {
     this.t += dt;
-    this.stats = this.stats || {}; this.stats[this.state] = (this.stats[this.state] || 0) + dt;
+    this.stats = this.stats || {}; const sk = this.reaction ? 'react' : this.state; this.stats[sk] = (this.stats[sk] || 0) + dt;
     const pl = this.player, mop = pl.mop;
     const modeSpeed = this.mode === 'slow' ? 0.35 : 1;
+    if (this.reaction) { this.updateReaction(dt); return; }
     this.timer -= dt; this.stateT = (this.stateT || 0) + dt;
 
     if (this.mode === 'pause') {
@@ -215,8 +302,8 @@ export class Agent {
         // stops dead and looks at the state of it
         pl.speed = lerp(pl.speed, 0, 1 - Math.exp(-8 * dt));
         pl.lookAt({ x: this.task.x, y: this.world.floorY(this.task.x, this.task.z), z: this.task.z });
-        pl.fx.roll = Math.sin(this.stateT * 9) * 0.03 * Math.max(0, 1 - this.stateT);  // little head shake
-        if (this.timer <= 0) { pl.fx.roll = 0; this.startMop(); }
+        pl.fxT.roll = Math.sin(this.stateT * 9) * 0.03 * Math.max(0, 1 - this.stateT);  // little head shake
+        if (this.timer <= 0) { pl.fxT.roll = 0; this.startMop(); }
         break;
       }
       case 'mop': this.updateMop(dt, modeSpeed); break;
@@ -232,8 +319,8 @@ export class Agent {
         pl.speed = 0; mop.down = false; mop.reach = 1.9;
         mop.lateral = Math.sin(this.t * 10) * 0.25;
         pl.look(Math.sin(this.t * 1.5) * 0.3, 0.45);
-        pl.fx.y = Math.abs(Math.sin(this.t * 7)) * 0.12;
-        if (this.timer <= 0) { pl.fx.y = 0; this.set('think', 0.5); }
+        pl.fxT.y = Math.abs(Math.sin(this.t * 7)) * 0.12;
+        if (this.timer <= 0) { pl.fxT.y = 0; this.set('think', 0.5); }
         break;
       }
     }
@@ -334,15 +421,15 @@ export class Agent {
   // apply the mop to the floor / rubbish (called by main after the player rig updates)
   applyMop(dt) {
     const pl = this.player;
-    if (!pl.mop.down) return;
+    if (!pl.mop.down && pl.rideK < 0.5) return;
     const a = pl.headPrev, b = pl.head;
-    const radius = this.cfg.player.mopRadius * pl.mop.scale * this.mopMul;
+    const radius = this.cfg.player.mopRadius * this.sizeMul;
     const moved = Math.hypot(b.x - a.x, b.z - a.z);
     const dir = Math.atan2(b.z - a.z, b.x - a.x);
     // head width runs across the handle: perpendicular to the body's facing
     const widthAngle = Math.atan2(pl.right[1], pl.right[0]);
     let strength = this.P('mopStrength') * this.mopMul;
-    if (this.state === 'walk') strength *= 0.35;           // dragging it along
+    if (this.state === 'walk' && pl.rideK < 0.5) strength *= 0.35;           // dragging it along
     if (moved > 0.002 || Math.random() < 0.3) this.dirt.mop(a.x, a.z, b.x, b.z, radius, strength, widthAngle);
     this.areaMopped += moved * radius * 2;
     const hit = this.props.push(b.x, b.z, pl.headVel.x, pl.headVel.z, radius);

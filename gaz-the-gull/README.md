@@ -2,9 +2,9 @@
 
 A first-person 3D TikTok LIVE game. You see through the eyes of **Gaz the Gull**, a cartoon seagull
 who mops out drained swimming pools at sunset, while his desk cam reacts in the corner.
-Viewers will be able to mess the pool up (Team Chaos) or help him (Team Gaz) with gifts.
+Viewers mess the pool up (Team Chaos) or help him (Team Gaz) with gifts.
 
-Built in phases. **Phase 1 (this build): maps and mopping.**
+Built in phases. **Phase 1: maps and mopping. Phase 2 (this build): gifts, effects, reactions, teams.**
 
 ## Run it
 
@@ -54,13 +54,71 @@ Click once inside the game window to turn sound on. TikTok LIVE Studio and OBS a
 - **A full clean takes about 8–10 minutes** with no gifts.
 - **Graphics:** toon shading and ink outlines, long sunset shadows, soft bloom, a warm colour grade with a vignette, light shafts with drifting dust, a slowly turning sky and a shimmering sea.
 
+## What Phase 2 adds
+
+Each gift runs an effect, and **every effect makes Gaz react**:
+
+- his first-person body stops scrubbing and does a move (glance, double take, head shake, slump, facepalm, rage-shake, lets go of the scrubber, falls over, fist pump, happy bounce);
+- the desk cam plays a matching reaction at the same time.
+
+Reactions come from a shuffle bag per team and tier, so the same one doesn't repeat until the others have played.
+
+**Team Chaos** (makes mess, aimed at floor he's already cleaned so the damage shows):
+
+| Tier | Effects |
+|---|---|
+| small | muddy footprints walk across the floor · crumbs plus cans dropped in |
+| medium | seagull gang flies over and splats · bucket of slime tipped out · soggy scrubber for 20 s (weak, drips, smears) |
+| big | sewage leak spreads · mud cannon fires an arc of mud balls · Gaz slips and falls (camera tumbles) · lights flicker and mess sneaks in during blackouts |
+| huge | storm (rain, lightning, wind blows rubbish and leaves everywhere) · pool partly refills with green water, leaves algae when it drains · giant rubber duck crashes in and splats everything |
+
+**Team Gaz** (helps):
+
+| Tier | Effects |
+|---|---|
+| small | speed boost |
+| medium | super scrubber for 20 s (bigger, stronger, glowing) · auto-bin: rubbish flies into the bins |
+| big | ride-on scrubber for 15 s |
+| huge | power wash: a jet blasts clean a huge area |
+
+**Viewers:**
+
+- **Likes** fill a meter; when it's full Gaz gets a small speed boost.
+- **Follows** add a rubber duckling that waddles after Gaz (cosmetic).
+- **Chat** makes Gaz glance at the corner and slow down for a moment while he reads.
+
+**How it plays out:**
+
+- **Combos:** the same viewer repeating the same gift within 10 s builds a combo. At 5, 20 and 60 it jumps a tier, to a bigger effect and a bigger reaction.
+- **Nothing is lost:** every event joins a queue. Big gifts go first, events are spaced out so each can be seen, and effects stack. If the game window is reloading, the server holds events until it's back.
+- **Mood:** chaos gifts wind Gaz up (calm → stressed → chaos) and make his scrubbing sloppier. Help and quiet calm him down.
+
+**Scores on screen:**
+
+- **Team Chaos vs Team Gaz tug bar**, scored by the dirt units each team added or removed with gifts. Set `teams.scoreBy` to `coins` to score by coins sent instead.
+- **Per-gifter wreck counter:** each viewer's chaos gifts are credited with the dirt they actually added.
+  - The counter pops `+12,345 NAME` (red); Team Gaz gets `-8,000 NAME` (green).
+  - The top 3 wreckers show on a MOST WANTED board.
+  - The top wrecker's name goes on the WANTED poster on Gaz's corkboard.
+- **Name labels and cards:** the sender's name floats over the spot where their mess lands, and a small card pops up for each gift.
+
+**Gift list overlay: OFF by default.** TikTok can restrict gifts on streams that show constant on-screen gift instructions. To use it, set `giftList.show` to `true`, then pick a mode:
+
+- `rotate`: one gift at a time;
+- `scroll`: a slow ticker;
+- `static`: the full list.
+
 ## Test panel
 
 - **Mess:** paint any mess type, or drop any rubbish ("near Gaz" puts it in front of him).
 - **Round:** win now, new round (next map), restart session, clear floor, dirty everything, and a game speed slider for testing.
 - **Gaz (first person):** mopping / stop and idle / reading chat (slow), look around, a skill slider (sloppy ↔ pro), and an overview camera.
 - **Gaz cam:** every desk-cam reaction and mood.
-- **Gifts, viewers and chat:** placeholders until Phase 2.
+- **Viewer:** the name test events come from (or a random name each click).
+- **Gifts:** every gift in `gifts.config.json`, plus x5 / x20 / x60 streaks and a "gift storm" (12 random gifts at once).
+- **Effects:** every effect for both teams and all tiers, triggered directly.
+- **Viewers:** follow, likes, share, preset chat messages and your own.
+- **Teams & wreckers:** live scores, the most wanted list, Gaz's mood, the queue and running effects, and a reset button.
 
 ## Tuning
 
@@ -74,6 +132,17 @@ Everything is in `config/game.config.json`. The server reloads it when you save.
 - `graphics`: bloom glow, sunset shadows, colour grade, anti-aliasing (`msaa`) and outlines. If your PC struggles, turn them off in that order, or drop `pixelRatio` to 0.75.
 - `facecam`: Gaz cam corner and size; `aiTag` shows or hides the "AI CHARACTER" badge.
 
+Gifts are in `config/gifts.config.json`, which also reloads on save:
+
+- `gifts`: each gift's team and effect; `tier` overrides the coin-based tier.
+- `tiers`: the coin thresholds for small, medium, big and huge.
+- `unmapped`: what gifts not on the list do.
+- `combo`: the combo window and tier jumps.
+- `effects`: the length and strength of each effect.
+- `likes`, `follows`, `chat`: the likes meter, ducklings and chat reading.
+- `teams`, `wreckers`, `labels`: the tug bar, the most wanted board and the WANTED poster, and the name labels and gift cards.
+- `giftList`: the gift list overlay (off by default).
+
 ## Keys
 
-Copy `.env.example` to `.env`. Phase 1 needs no keys. TikTok, Claude and voice keys are used from Phase 3 and 4.
+Copy `.env.example` to `.env`. Phases 1 and 2 need no keys. TikTok, Claude and voice keys are used from Phase 3 and 4.

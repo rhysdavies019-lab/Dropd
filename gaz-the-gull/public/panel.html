@@ -100,22 +100,58 @@
     </div>
   </section>
 
-  <section class="later">
-    <h2>Gifts <small>Phase 2</small></h2>
-    <div class="lbl">Team Chaos</div>
-    <div class="row"><button disabled>small</button><button disabled>medium</button><button disabled>big</button><button disabled>huge</button></div>
-    <div class="lbl">Team Gaz</div>
-    <div class="row"><button disabled>small</button><button disabled>medium</button><button disabled>big</button><button disabled>huge</button></div>
-    <div class="lbl">combo</div>
-    <div class="row"><button disabled>x5 combo</button><button disabled>x20 combo</button></div>
-    <p class="note">Gift effects are wired in Phase 2.</p>
+  <section>
+    <h2>Viewer <small>who the test events come from</small></h2>
+    <div class="row"><input id="sender" value="mudlord_99" style="font:15px system-ui;padding:6px;border:2px solid #1b1b1f;border-radius:8px;width:170px">
+      <button id="rand-name">random name</button>
+      <label><input type="checkbox" id="rand-each"> new name every click</label></div>
+    <p class="note">Gifts from the same name within the combo window stack into a combo.</p>
   </section>
 
-  <section class="later">
-    <h2>Viewers <small>Phase 2 to 4</small></h2>
-    <div class="row"><button disabled>follow</button><button disabled>100 likes</button><button disabled>share</button></div>
-    <div class="row"><button disabled>chat: nice one</button><button disabled>chat: spam</button><button disabled>chat: question</button></div>
-    <p class="note">Follows, likes and chat arrive in Phase 2; Gaz talks back in Phase 4.</p>
+  <section>
+    <h2>Gifts <small>as set in gifts.config.json</small></h2>
+    <div class="row" id="gifts"></div>
+    <div class="lbl">combo / streaks (uses the last gift you clicked)</div>
+    <div class="row">
+      <button data-combo="5">x5 streak</button><button data-combo="20">x20 streak</button><button data-combo="60">x60 streak</button>
+      <span class="note" id="combo-gift">last gift: Rose</span>
+    </div>
+    <div class="lbl">stress test</div>
+    <div class="row"><button class="chaos" id="gift-storm">gift storm (12 random gifts at once)</button></div>
+  </section>
+
+  <section>
+    <h2>Effects <small>trigger any effect directly</small></h2>
+    <div id="effects"></div>
+  </section>
+
+  <section>
+    <h2>Viewers</h2>
+    <div class="row">
+      <button class="go" data-ev='{"type":"follow"}'>follow (duckling)</button>
+      <button data-ev='{"type":"like","likes":25}'>+25 likes</button>
+      <button data-ev='{"type":"like","likes":300}'>+300 likes (fills meter)</button>
+      <button data-ev='{"type":"share"}'>share</button>
+    </div>
+    <div class="lbl">chat (Gaz glances at the corner and slows down to read)</div>
+    <div class="row">
+      <button data-chat="nice one gaz">"nice one gaz"</button>
+      <button data-chat="you missed a bit!!">"you missed a bit!!"</button>
+      <button data-chat="how long have you been cleaning?">question</button>
+    </div>
+    <div class="row"><input id="chat-text" placeholder="type a chat message" style="font:15px system-ui;padding:6px;border:2px solid #1b1b1f;border-radius:8px;flex:1"><button id="chat-send">send</button></div>
+  </section>
+
+  <section>
+    <h2>Teams &amp; wreckers</h2>
+    <div class="row"><span class="stat">Team Chaos <b id="t-chaos">0</b></span> · <span class="stat">Team Gaz <b id="t-gaz">0</b></span> <span class="note" id="t-by"></span></div>
+    <div class="lbl">most wanted</div>
+    <div id="t-wanted" class="note">-</div>
+    <div class="lbl">right now</div>
+    <div class="note">mood <b id="t-mood">-</b> · queue <b id="t-queue">0</b> · likes <b id="t-likes">0</b></div>
+    <div class="note">effects running: <b id="t-fx">none</b></div>
+    <div class="row"><button data-cmd='{"cmd":"teams","action":"reset"}'>reset teams + wreckers</button></div>
+    <p class="note">Gift list overlay, labels, likes and team options: config/gifts.config.json (reloads on save). The gift list is off by default.</p>
   </section>
 
   <section style="grid-column: 1 / -1">
@@ -136,6 +172,61 @@ for (const m of MESS) $('mess').append(btn(m, 'chaos', { cmd: 'mess', kind: m })
 for (const o of OBJECTS) $('objects').append(btn(o, 'chaos', { cmd: 'mess', kind: o }));
 for (const s of STATE_NAMES) $('states').append(btn(s.replace('_', ' '), 'gaz', { target: 'gaz', state: s }));
 
+// ---------------------------------------------------------------- viewer events (Phase 2)
+const NAMES = ['mudlord_99', 'sir_splash', 'gullwatcher', 'binbag_barry', 'tilequeen', 'chaos_karen', 'duckfan22', 'soapy_steve', 'lido_lad', 'sludge_master', 'big_dave', 'mop_hater'];
+const sender = () => {
+  if ($('rand-each').checked) $('sender').value = NAMES[Math.floor(Math.random() * NAMES.length)] + (Math.random() < 0.4 ? Math.floor(Math.random() * 99) : '');
+  const n = $('sender').value.trim() || 'viewer';
+  return { user: n.toLowerCase(), nickname: n };
+};
+$('rand-name').onclick = () => { $('sender').value = NAMES[Math.floor(Math.random() * NAMES.length)]; };
+const sendEvent = (event) => link.send({ type: 'cmd', cmd: 'event', event: { ...sender(), ...event } });
+let lastGift = 'Rose', giftNames = [];
+async function loadGifts() {
+  const G = await (await fetch('/api/gifts')).json();
+  giftNames = Object.keys(G.gifts || {});
+  const tierOf = (c) => (c >= G.tiers.huge ? 'huge' : c >= G.tiers.big ? 'big' : c >= G.tiers.medium ? 'medium' : 'small');
+  $('gifts').innerHTML = '';
+  for (const [name, d] of Object.entries(G.gifts || {})) {
+    const b = document.createElement('button');
+    b.className = d.team === 'gaz' ? 'gaz' : 'chaos';
+    b.innerHTML = `${name} <small style="opacity:.6">${d.coins}c · ${d.tier || tierOf(d.coins)}</small>`;
+    b.title = `${d.team} → ${d.effect}`;
+    b.onclick = () => { lastGift = name; $('combo-gift').textContent = `last gift: ${name}`; sendEvent({ type: 'gift', gift: name, count: 1 }); };
+    $('gifts').append(b);
+  }
+  // every effect, both teams, all tiers
+  const E = G._effects || {};
+  const TIER = { footprints: 'small', crumbs_cans: 'small', seagulls: 'medium', slime_bucket: 'medium', soggy_mop: 'medium', sewage: 'big', mud_cannon: 'big', slip: 'big', flicker: 'big', storm: 'huge', green_refill: 'huge', giant_duck: 'huge', speed_boost: 'small', super_mop: 'medium', auto_bin: 'medium', ride_on: 'big', power_wash: 'huge' };
+  const COINS = { small: 1, medium: 30, big: 300, huge: 5000 };
+  $('effects').innerHTML = '';
+  for (const team of ['chaos', 'gaz']) {
+    for (const tier of ['small', 'medium', 'big', 'huge']) {
+      const list = (E[team] || []).filter((e) => TIER[e] === tier);
+      if (!list.length) continue;
+      const lbl = document.createElement('div'); lbl.className = 'lbl'; lbl.textContent = `Team ${team === 'gaz' ? 'Gaz' : 'Chaos'} · ${tier}`; $('effects').append(lbl);
+      const row = document.createElement('div'); row.className = 'row';
+      for (const fx of list) {
+        const b = document.createElement('button'); b.className = team; b.textContent = fx.replace('_', ' ');
+        b.onclick = () => sendEvent({ type: 'gift', gift: fx.replace('_', ' '), team, effect: fx, tier, coins: COINS[tier] });
+        row.append(b);
+      }
+      $('effects').append(row);
+    }
+  }
+}
+loadGifts();
+document.querySelectorAll('[data-combo]').forEach((b) => { b.onclick = () => sendEvent({ type: 'gift', gift: lastGift, count: Number(b.dataset.combo) }); });
+$('gift-storm').onclick = () => {
+  const events = [];
+  for (let i = 0; i < 12; i++) { const n = NAMES[Math.floor(Math.random() * NAMES.length)]; events.push({ type: 'gift', user: n, nickname: n, gift: giftNames[Math.floor(Math.random() * giftNames.length)], count: 1 }); }
+  link.send({ type: 'cmd', cmd: 'events', events });
+};
+document.querySelectorAll('[data-ev]').forEach((b) => { b.onclick = () => sendEvent(JSON.parse(b.dataset.ev)); });
+document.querySelectorAll('[data-chat]').forEach((b) => { b.onclick = () => sendEvent({ type: 'chat', text: b.dataset.chat }); });
+$('chat-send').onclick = () => { const t = $('chat-text').value.trim(); if (t) sendEvent({ type: 'chat', text: t }); $('chat-text').value = ''; };
+$('chat-text').onkeydown = (e) => { if (e.key === 'Enter') $('chat-send').click(); };
+
 const link = connect('panel', (msg) => {
   if (msg.type === '_open') $('srv').classList.add('on');
   if (msg.type === '_close') { $('srv').classList.remove('on'); $('gamedot').classList.remove('on'); }
@@ -146,9 +237,16 @@ const link = connect('panel', (msg) => {
     $('s-won').textContent = msg.roundsWon; $('s-area').textContent = `${msg.area} m²`;
     $('s-loose').textContent = msg.loose; $('s-state').textContent = `${msg.state}${msg.mode !== 'play' ? ` (${msg.mode})` : ''}`;
     $('s-fps').textContent = msg.fps;
+    if (msg.teams) { $('t-chaos').textContent = msg.teams.chaos.toLocaleString(); $('t-gaz').textContent = msg.teams.gaz.toLocaleString(); $('t-by').textContent = `(by ${msg.teams.by})`; }
+    if (msg.wanted) $('t-wanted').textContent = msg.wanted.length ? msg.wanted.join(' · ') : '-';
+    if (msg.mood) $('t-mood').textContent = msg.mood;
+    if (msg.queue != null) $('t-queue').textContent = msg.queue;
+    if (msg.likes != null) $('t-likes').textContent = msg.likes;
+    if (msg.effects) $('t-fx').textContent = msg.effects.length ? msg.effects.join(', ') : 'none';
     if (document.activeElement !== $('skill')) { $('skill').value = msg.skill; $('skill-v').textContent = msg.skill; }
   }
   if (msg.type === 'log') addLog(msg.text);
+  if (msg.type === 'gifts') loadGifts();
   if (msg.type === 'tiktok') $('tiktok').classList.toggle('on', !!msg.connected);
 });
 

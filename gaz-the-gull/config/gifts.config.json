@@ -1,0 +1,114 @@
+{
+  "_help": "What each TikTok gift does. team = chaos (makes mess) or gaz (helps him clean). effect = one of the effects listed in _effects. tier (small/medium/big/huge) is worked out from the coin value unless you set it on a gift. coins here is only used when TikTok doesn't send a value. Unlisted gifts use 'unmapped'. The server reloads this file when you save it.",
+  "_effects": {
+    "chaos": ["footprints", "crumbs_cans", "seagulls", "slime_bucket", "soggy_mop", "sewage", "mud_cannon", "slip", "flicker", "storm", "green_refill", "giant_duck"],
+    "gaz": ["speed_boost", "super_mop", "auto_bin", "ride_on", "power_wash"]
+  },
+
+  "tiers": { "small": 1, "medium": 10, "big": 100, "huge": 1000 },
+
+  "combo": {
+    "_help": "The same viewer sending the same gift again within windowSeconds builds a combo. Each threshold reached bumps the reaction (and the effect) up one tier.",
+    "windowSeconds": 10,
+    "escalateAt": [5, 20, 60]
+  },
+
+  "gifts": {
+    "Rose":            { "team": "gaz",   "effect": "speed_boost",  "coins": 1 },
+    "TikTok":          { "team": "chaos", "effect": "footprints",   "coins": 1 },
+    "GG":              { "team": "chaos", "effect": "crumbs_cans",  "coins": 1 },
+    "Ice Cream Cone":  { "team": "chaos", "effect": "crumbs_cans",  "coins": 1 },
+    "Finger Heart":    { "team": "gaz",   "effect": "speed_boost",  "coins": 5 },
+    "Doughnut":        { "team": "chaos", "effect": "slime_bucket", "coins": 30 },
+    "Cap":             { "team": "chaos", "effect": "seagulls",     "coins": 99 , "tier": "medium" },
+    "Hand Hearts":     { "team": "gaz",   "effect": "super_mop",    "coins": 100, "tier": "medium" },
+    "Confetti":        { "team": "gaz",   "effect": "auto_bin",     "coins": 100, "tier": "medium" },
+    "Perfume":         { "team": "chaos", "effect": "soggy_mop",    "coins": 20 },
+    "Corgi":           { "team": "chaos", "effect": "mud_cannon",   "coins": 299 },
+    "Money Gun":       { "team": "gaz",   "effect": "ride_on",      "coins": 500 },
+    "Swan":            { "team": "chaos", "effect": "sewage",       "coins": 699 },
+    "Train":           { "team": "chaos", "effect": "slip",         "coins": 899 },
+    "Galaxy":          { "team": "chaos", "effect": "storm",        "coins": 1000 },
+    "Whale diving":    { "team": "chaos", "effect": "green_refill", "coins": 2150 },
+    "Lion":            { "team": "chaos", "effect": "giant_duck",   "coins": 29999 },
+    "Universe":        { "team": "gaz",   "effect": "power_wash",   "coins": 44999 },
+    "Interstellar":    { "team": "gaz",   "effect": "power_wash",   "coins": 10000 }
+  },
+
+  "unmapped": {
+    "_help": "Gifts not listed above: this team, and an effect picked at random for the gift's tier.",
+    "team": "chaos",
+    "effects": {
+      "small":  ["footprints", "crumbs_cans"],
+      "medium": ["seagulls", "slime_bucket", "soggy_mop"],
+      "big":    ["sewage", "mud_cannon", "slip", "flicker"],
+      "huge":   ["storm", "green_refill", "giant_duck"]
+    }
+  },
+
+  "effects": {
+    "_help": "Strength and length of each effect. seconds = how long it lasts.",
+    "speed_boost":  { "seconds": 12, "speed": 1.6 },
+    "super_mop":    { "seconds": 20, "strength": 2.0, "size": 1.4 },
+    "auto_bin":     { "objects": 3 },
+    "ride_on":      { "seconds": 15, "width": 2.6, "speed": 1.5 },
+    "power_wash":   { "seconds": 4, "radius": 1.25 },
+    "soggy_mop":    { "seconds": 20, "strength": 0.4 },
+    "storm":        { "seconds": 14 },
+    "green_refill": { "seconds": 10 },
+    "flicker":      { "seconds": 6 },
+    "giant_duck":   { "seconds": 9 }
+  },
+
+  "likes": {
+    "_help": "Likes fill a meter. When it's full Gaz gets a small speed boost and the meter starts again.",
+    "perMeter": 300,
+    "boostSeconds": 8,
+    "boostSpeed": 1.3,
+    "show": true
+  },
+
+  "follows": {
+    "_help": "Each follow adds a little rubber duckling that waddles after Gaz. Cosmetic only.",
+    "ducklings": true,
+    "max": 10
+  },
+
+  "chat": {
+    "_help": "Chat messages make Gaz glance at the corner and slow down for a moment (he's reading). At most one every minGapSeconds.",
+    "readSeconds": 3.5,
+    "minGapSeconds": 6
+  },
+
+  "teams": {
+    "_help": "Team Chaos vs Team Gaz tug bar. scoreBy 'units' = dirt units each team added/removed with gifts; 'coins' = coins sent.",
+    "show": true,
+    "scoreBy": "units",
+    "resetEachRound": true,
+    "chaosName": "TEAM CHAOS",
+    "gazName": "TEAM GAZ"
+  },
+
+  "wreckers": {
+    "_help": "Per-gifter wreck counter: how much dirt each viewer's chaos gifts added. The top wrecker's name goes on the WANTED poster on Gaz's corkboard.",
+    "show": true,
+    "top": 3,
+    "wantedPoster": true,
+    "resetEachRound": false
+  },
+
+  "labels": {
+    "_help": "The sender's name floats over the spot where their mess lands. cards = a small pop-up card when a gift comes in.",
+    "names": true,
+    "nameSeconds": 4.5,
+    "cards": true
+  },
+
+  "giftList": {
+    "_help": "An on-screen list of gifts and what they do. OFF by default: TikTok can restrict gifts on streams that show constant gift instructions. mode: 'static' (all at once), 'rotate' (one at a time) or 'scroll' (a slow ticker). items: which gifts to show (empty = all listed gifts).",
+    "show": false,
+    "mode": "rotate",
+    "intervalSeconds": 7,
+    "items": []
+  }
+}

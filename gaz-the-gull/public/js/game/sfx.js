@@ -49,5 +49,19 @@ export class Sfx {
   squelch(t) { this.noise(t, 0.25, 350, 0.25, 4); this.tone(t, 140, 70, 0.2, 'sine', 0.1); }
   ting(t) { this.tone(t, 1800, 2400, 0.12, 'sine', 0.06); this.tone(t + 0.06, 2600, 3200, 0.15, 'sine', 0.04); }
   step(t) { this.noise(t, 0.05, 1200, 0.05, 2); }
+  // Phase 2 gift effects
+  squawk(t) { this.tone(t, 900, 1500, 0.12, 'sawtooth', 0.06); this.tone(t + 0.13, 1300, 800, 0.2, 'sawtooth', 0.06); }
+  splat(t) { this.noise(t, 0.18, 500, 0.35, 2); this.tone(t, 260, 70, 0.12, 'sine', 0.15); }
+  gurgle(t) { for (let i = 0; i < 4; i++) this.tone(t + i * 0.09, 120 + Math.random() * 80, 60, 0.12, 'sine', 0.15); this.noise(t, 0.5, 300, 0.12, 3); }
+  boom(t) { this.tone(t, 120, 35, 0.45, 'sine', 0.5); this.noise(t, 0.35, 200, 0.4, 0.8); }
+  buzz(t) { this.tone(t, 110, 105, 0.15, 'sawtooth', 0.05); this.noise(t, 0.05, 3000, 0.08, 2); }
+  thunder(t) { this.noise(t, 2.2, 90, 0.7, 0.6); this.noise(t, 0.3, 400, 0.4, 0.8); }
+  whoosh(t) { this.noise(t, 0.5, 700, 0.25, 0.6); }
+  rain(t) { this.noise(t, 0.6, 5000, 0.07, 0.4); }
+  gush(t) { this.noise(t, 1.4, 500, 0.4, 0.5); this.noise(t, 1.0, 1500, 0.2, 0.7); }
+  squeak(t) { this.tone(t, 1400, 2000, 0.08, 'square', 0.06); this.tone(t + 0.09, 2000, 1300, 0.12, 'square', 0.06); }
+  zap(t) { this.tone(t, 300, 1800, 0.25, 'sawtooth', 0.07); this.tone(t + 0.1, 900, 2600, 0.2, 'sine', 0.08); }
+  engine(t) { this.tone(t, 55, 60, 0.6, 'sawtooth', 0.08); this.tone(t, 110, 115, 0.6, 'square', 0.03); }
+  spray(t) { this.noise(t, 0.4, 3500, 0.2, 0.5); }
   lose(t) { [392, 370, 349, 262].forEach((f, i) => this.tone(t + i * 0.3, f, f * 0.97, 0.4, 'sawtooth', 0.08)); }
 }

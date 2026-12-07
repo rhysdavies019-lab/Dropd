@@ -158,6 +158,43 @@ export class DirtMap {
     return { x, z, type };
   }
 
+  // one muddy boot print (footprints walking across the floor one step at a time)
+  printAt(x, z, ang, lr) {
+    const g = this.g, fs = this.ppm;
+    [x, z] = this.clampPoint(x, z, 0.3);
+    g.save();
+    g.filter = `blur(${Math.max(0.6, this.ppm * 0.015).toFixed(1)}px)`;
+    g.translate(this.px(x), this.py(z)); g.rotate(ang);
+    g.translate(0, 0.13 * fs * lr);
+    g.fillStyle = '#3b2614';
+    g.beginPath(); g.ellipse(0.05 * fs, 0, 0.17 * fs, 0.085 * fs, 0, 0, 7); g.ellipse(-0.16 * fs, 0, 0.075 * fs, 0.07 * fs, 0, 0, 7); g.fill();
+    g.fillStyle = '#6e4a29';
+    g.beginPath(); g.ellipse(0.05 * fs, 0, 0.145 * fs, 0.065 * fs, 0, 0, 7); g.ellipse(-0.16 * fs, 0, 0.055 * fs, 0.05 * fs, 0, 0, 7); g.fill();
+    g.strokeStyle = '#4a2f17'; g.lineWidth = Math.max(1, 0.012 * fs);
+    for (let k = -2; k <= 2; k++) { g.beginPath(); g.moveTo(k * 0.045 * fs + 0.05 * fs, -0.05 * fs); g.lineTo(k * 0.045 * fs + 0.05 * fs, 0.05 * fs); g.stroke(); }
+    g.restore();
+    this.clearBlocked();
+    this.grew = true; this.dirty = true;
+  }
+
+  // green algae film left behind wherever the floor is below a water level (after the green refill drains)
+  algaeBelow(level) {
+    const g = this.g, c = this.cell * this.ppm;
+    g.save();
+    g.filter = `blur(${(this.ppm * 0.05).toFixed(1)}px)`;
+    for (let j = 0; j < this.gh; j++) for (let i = 0; i < this.gw; i++) {
+      const [x, z] = this.cellCentre(i, j);
+      const depth = level - this.world.floorY(x, z);
+      if (depth < 0.03) continue;
+      g.fillStyle = pick(['#4f7a33', '#5f8a3a', '#3f6a2a', '#6b8f3d']);
+      g.globalAlpha = Math.min(0.95, 0.55 + depth * 0.6);
+      g.beginPath(); g.arc(this.px(x) + rnd(-0.2, 0.2) * c, this.py(z) + rnd(-0.2, 0.2) * c, c * rnd(0.75, 1.0), 0, 7); g.fill();
+    }
+    g.restore();
+    this.clearBlocked();
+    this.grew = true; this.dirty = true;
+  }
+
   // nothing may hide under the steps or the bins (the mop could never reach it)
   clearBlocked() {
     const g = this.g, st = this.world.steps;
@@ -283,6 +320,36 @@ function splatter(g, cx, cy, s, n, spread, color, rMax = 0.08) {
 }
 
 const PAINTERS = {
+  // seagull splat: white with a grey-green middle
+  splat(g, cx, cy, s) {
+    const pts = blobCluster(g, cx, cy, s * 0.45, Math.round(rnd(4, 7)), 0.25, 0.55, 0.7);
+    fillBlobs(g, pts, s * 0.03, '#8b9184');
+    fillBlobs(g, pts, 0, '#f4f4ee');
+    fillBlobs(g, pts.slice(0, 2).map(([x, y, r, e, o]) => [x, y, r * 0.45, e, o]), 0, '#a5b18c');
+    splatter(g, cx, cy, s * 0.6, 12, 1.6, '#eeeee6', 0.05);
+  },
+  // brown sewage sludge
+  sewage(g, cx, cy, s) {
+    const pts = blobCluster(g, cx, cy, s, Math.round(rnd(6, 10)), 0.3, 0.65, 0.8);
+    fillBlobs(g, pts, s * 0.04, '#2a1d0c');
+    fillBlobs(g, pts, 0, '#5a4418');
+    fillBlobs(g, pts.slice(0, 3).map(([x, y, r, e, o]) => [x, y, r * 0.55, e, o]), 0, '#7a6224');
+    g.fillStyle = 'rgba(190,170,90,.6)';
+    for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(cx + rnd(-0.6, 0.6) * s, cy + rnd(-0.6, 0.6) * s, rnd(0.02, 0.05) * s, 0, 7); g.fill(); }
+  },
+  // windblown leaves and grit (storm)
+  leaves(g, cx, cy, s) {
+    for (let i = 0; i < 26; i++) {
+      const x = cx + rnd(-1.2, 1.2) * s, y = cy + rnd(-1.2, 1.2) * s, r = rnd(0.05, 0.11) * s, a = rnd(0, 7);
+      g.save(); g.translate(x, y); g.rotate(a);
+      g.fillStyle = pick(['#8a5a1c', '#b9762a', '#6b7a2a', '#a33d1c']);
+      g.beginPath(); g.ellipse(0, 0, r, r * 0.45, 0, 0, 7); g.fill();
+      g.strokeStyle = '#3b2614'; g.lineWidth = Math.max(1, r * 0.12); g.stroke();
+      g.beginPath(); g.moveTo(-r, 0); g.lineTo(r, 0); g.stroke();
+      g.restore();
+    }
+    splatter(g, cx, cy, s, 20, 1.4, '#4a3a22', 0.03);
+  },
   mud(g, cx, cy, s) {
     const pts = blobCluster(g, cx, cy, s, Math.round(rnd(6, 11)), 0.25, 0.6, 0.9);
     fillBlobs(g, pts, s * 0.05, '#3b2614');                 // ink edge
