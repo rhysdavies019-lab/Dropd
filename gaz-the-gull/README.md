@@ -324,6 +324,8 @@ The real TikTok gift pictures show on the gift pop-up cards, in the gift list an
 
 ## Going live for the first time
 
+**Shortcut:** double-click `scripts/start-gaz.bat` (Windows) or `scripts/start-gaz.command` (macOS). It installs everything the first time, starts the server, and opens the panel and the game window. Then do steps 5 to 9.
+
 1. **Install and set up.** `npm install`, copy `.env.example` to `.env`, Your username (`itsgazthegull`) is already in `config/tiktok.config.json`; `TIKTOK_USERNAME` in `.env` overrides it. Gaz's voice is free and needs no keys.
 2. **Gift names.** In `config/gifts.config.json`, rename `SAVE_GIFT` to the exact name of your save gift. Check the others are spelled as TikTok spells them.
 3. **Music (optional).** Drop your files in `assets/audio/` and set the clips in `game.config.json` → `audio` (and `heroTrack`). Use the panel's clip buttons to check the timing.
