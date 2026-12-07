@@ -117,11 +117,11 @@ export class Player {
     this.lookPoint = null;                                // world point to look at, or null
 
     // mop
-    this.mop = { lateral: 0, reach: 1.75, down: true, scale: 1 };
+    this.mop = { lateral: 0, reach: 2.2, down: true, scale: 1 };
     this.head = v().set(0, 0, 1.25);
     this.headPrev = this.head.clone();
     this.headVel = v();
-    this.handle = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.022, 1, 10), toon(0xc9ced4));   // the scrubber's pole
+    this.handle = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.017, 1, 10), toon(0xc9ced4));   // the scrubber's pole
     this.handle.geometry.translate(0, 0.5, 0);
     scene.add(this.handle);
     const sc = makeScrubber();
@@ -137,8 +137,8 @@ export class Player {
     // wings live in camera space
     this.wings = [makeWing(-1), makeWing(1)];
     for (const w of this.wings) this.camera.add(w);
-    this.shoulders = [v().set(-0.3, -0.56, -0.22), v().set(0.3, -0.56, -0.22)];
-    this.grip = v().set(0, -0.3, -0.56);               // where the upper wing holds the handle (camera space)
+    this.shoulders = [v().set(-0.3, -0.62, -0.26), v().set(0.3, -0.62, -0.26)];
+    this.grip = v().set(0, -0.36, -0.58);               // where the upper wing holds the handle (camera space)
 
     // extra camera motion for reactions (Phase 2+): offsets added on top of everything
     this.fx = { pitch: 0, roll: 0, y: 0, shake: 0, yaw: 0 };

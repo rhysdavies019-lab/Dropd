@@ -33,10 +33,11 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
 
 #hud-big-wrap { position: absolute; top: 170px; left: 0; right: 0; text-align: center; }
 #hud-big-label { font: 64px/1 'Bangers', Impact, sans-serif; color: #fff; -webkit-text-stroke: 6px #1b1b1f; paint-order: stroke fill; text-shadow: 0 6px 0 #1b1b1f; letter-spacing: 3px; }
-#hud-big { font: 190px/0.95 'Bangers', Impact, sans-serif; color: #8df07a; -webkit-text-stroke: 10px #10301a; paint-order: stroke fill; text-shadow: 0 10px 0 #10301a; font-variant-numeric: tabular-nums; letter-spacing: 2px; }
+#hud-big { font: 150px/0.95 'Bangers', Impact, sans-serif; color: #8df07a; -webkit-text-stroke: 10px #10301a; paint-order: stroke fill; text-shadow: 0 10px 0 #10301a; font-variant-numeric: tabular-nums; letter-spacing: 2px; }
 #hud-big.low { color: #fff36b; animation: pulse .7s infinite alternate; }
 @keyframes pulse { to { transform: scale(1.06); } }
 #hud-pop { opacity: 0; font: 64px/1 'Bangers', Impact, sans-serif; color: #ff5a4a; -webkit-text-stroke: 5px #1b1b1f; paint-order: stroke fill; }
 #hud-pop span { display: block; font-size: 38px; color: #fff; }
 #hud-pop.show { animation: pop 2.2s ease-out forwards; }
 @keyframes pop { 0% { opacity: 0; transform: scale(.3); } 10% { opacity: 1; transform: scale(1.15); } 20% { transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-30px); } }
+#hud-pct { font: 44px/1 'Bangers', Impact, sans-serif; color: #fff; -webkit-text-stroke: 4px #1b1b1f; paint-order: stroke fill; letter-spacing: 2px; margin-top: 4px; }

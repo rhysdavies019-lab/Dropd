@@ -391,14 +391,14 @@ function rooftop(add, { DX, DZ0, DZ1, pois, POOL }) {
 // ---------------------------------------------------------------- map 3: palm beach lido by the sea
 function beach(add, { DX, DZ0, DZ1, pois, POOL }) {
   skyDome(add, { sunY: 0.66, rotY: Math.PI });
-  slabAround(add, toon({ color: 0xf2cf94, outline: false }), 80, -60, 120, POOL);
+  slabAround(add, toon({ color: 0xf2cf94, outline: false }), 70, -60, DZ1 + 9, POOL);
   const seaTex = canvasTexture(512, 512, (g) => {
     const gr = g.createLinearGradient(0, 0, 0, 512); gr.addColorStop(0, '#3b2f6e'); gr.addColorStop(0.6, '#c25a7a'); gr.addColorStop(1, '#ff9a5a');
     g.fillStyle = gr; g.fillRect(0, 0, 512, 512);
     for (let i = 0; i < 180; i++) { const y = 512 - Math.pow(Math.random(), 1.6) * 512, w = (y / 512) * 60 + 10; g.fillStyle = `rgba(255,230,160,${0.3 + Math.random() * 0.5})`; g.fillRect(256 - w * (Math.random() * 1.4 - 0.2), y, w, 2); }
   });
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(600, 300), flat({ map: seaTex }));
-  sea.rotation.x = -Math.PI / 2; sea.position.set(0, -0.3, DZ1 + 172); sea.userData.dynamic = true; add(sea);
+  sea.rotation.x = -Math.PI / 2; sea.position.set(0, -0.9, DZ1 + 159); sea.userData.dynamic = true; add(sea);
   seaTex.wrapS = THREE.RepeatWrapping; add.tick((dt) => { seaTex.offset.x += dt * 0.004; });
   add(box(DX * 2 + 10, 0.8, 0.5, toon(0xffffff), 0, 0.1, DZ1 + 6));
   for (let i = -10; i <= 10; i++) add(box(0.06, 0.9, 0.06, toon(0x2bb5a8), i * (DX + 5) / 10, 0.9, DZ1 + 6));

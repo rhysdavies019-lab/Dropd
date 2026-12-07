@@ -121,6 +121,7 @@ function startRound(n = session.round + 1, { nextMap = true } = {}) {
   for (let i = 0; i < nObj; i++) props.spawn(OBJECT_KINDS[i % OBJECT_KINDS.length]);
   session.objTotal = nObj;
   dirt.measure(); dirt.peak = dirt.remaining; prevGrid = null;
+  unitsLeft = shownUnits = Math.round((dirt.remaining + nObj * objUnits()) * UNIT_SCALE); shownLeft = 100;
   banner(`ROUND ${n}\n${world.name.toUpperCase()}`, 2600);
   sfx.play('squelch');
   log(`round ${n} started on ${world.name}`);
@@ -159,7 +160,8 @@ function banner(text, ms = 2000) {
   bannerTimer = setTimeout(() => { b.className = 'show hide'; }, ms);
 }
 const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-let shownLeft = 100, pendingPop = null, popBase = null;
+let shownLeft = 100, pendingPop = null, popBase = null, unitsLeft = 0, shownUnits = 0;
+const UNIT_SCALE = 8;   // turns the measured dirt into a big, satisfying number
 function counterPop(text, sub) {
   const el = $('hud-pop');
   el.innerHTML = `<b>${text}</b><span>${sub}</span>`;
@@ -173,7 +175,10 @@ function hud(pct, dt) {
   $('hud-round').textContent = `ROUND ${session.round}`;
   $('hud-clean-fill').style.width = `${shownLeft}%`;
   $('hud-clean-text').textContent = `DIRT LEFT ${Math.ceil(shownLeft)}%`;
-  $('hud-big').textContent = `${Math.ceil(shownLeft)}%`;
+  shownUnits += (unitsLeft - shownUnits) * Math.min(1, dt * 5);
+  if (Math.abs(unitsLeft - shownUnits) < 1) shownUnits = unitsLeft;
+  $('hud-big').textContent = Math.round(shownUnits).toLocaleString('en-GB');
+  $('hud-pct').textContent = `${Math.ceil(shownLeft)}% LEFT`;
   $('hud-big').classList.toggle('low', shownLeft < 10);
   const rs = cfg.rounds.roundSeconds;
   $('hud-timer').textContent = rs ? fmt(Math.max(0, rs - gameTime.round)) : fmt(gameTime.round);
@@ -262,10 +267,12 @@ function frame(now) {
       }
     }
     if (pendingPop) { popBase = 100 - pct; }
+    const unitsBefore = unitsLeft;
     pct = cleanPct();
+    unitsLeft = Math.round((dirt.remaining + props.loose().length * objUnits()) * UNIT_SCALE);
     if (pendingPop && popBase != null) {
-      const added = (100 - pct) - popBase;
-      if (added > 0.05) counterPop(`+${added.toFixed(1)}%`, pendingPop);
+      const added = unitsLeft - unitsBefore;
+      if (added > 50) counterPop(`+${added.toLocaleString('en-GB')}`, pendingPop);
       pendingPop = null; popBase = null;
     }
     // done when it's clean enough, or when only invisible specks are left that the AI can't find

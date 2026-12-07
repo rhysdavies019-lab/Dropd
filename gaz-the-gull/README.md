@@ -43,7 +43,7 @@ Click once inside the game window to turn sound on. TikTok LIVE Studio and OBS a
 - **Each map starts 100% dirty.** Grime covers the whole floor, with mud, slime, footprints, spilled drinks, crumbs and seaweed on top.
 - **Cans, rubber ducks, a boot and a traffic cone** get shoved into the bins with the mop.
 - **Gaz drives a rotary floor scrubber** with a T-bar handle. The spinning brush cleans round paths with foamy edges and a wet shine, with soap bubbles and sparkles as patches come clean.
-- **A big "DIRT LEFT" countdown** (100% → 0%) in the middle of the screen, with a "+x%" pop when mess is added. When it hits 0 you get a celebration and confetti, then he moves on to the next map.
+- **A big "DIRT LEFT" counter** in the middle of the screen: a rolling dirt number (about 1,000,000 at the start) with the % left under it, and a "+12,400 / NAME" pop when mess is added. When it hits 0 you get a celebration and confetti, then he moves on to the next map.
 - **Gaz plays like a person:**
   - walks to a dirty patch and mops with back-and-forth strokes;
   - misses bits and goes back;

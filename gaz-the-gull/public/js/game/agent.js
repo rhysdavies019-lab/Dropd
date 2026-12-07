@@ -33,7 +33,7 @@ export class Agent {
   reset(x, z, yaw) {
     const pl = this.player;
     pl.x = x; pl.z = z; pl.yaw = yaw; pl.speed = 0;
-    pl.head.set(x + Math.sin(yaw) * 1.7, this.world.floorY(x, z), z + Math.cos(yaw) * 1.7);
+    pl.head.set(x + Math.sin(yaw) * 2.2, this.world.floorY(x, z), z + Math.cos(yaw) * 2.2);
     this.set('think', 0.8); this.task = null; this.ignore = [];
   }
   celebrate(seconds) { this.set('celebrate', seconds); this.player.speed = 0; }
@@ -105,7 +105,7 @@ export class Agent {
 
   goTo(task) {
     this.task = task;
-    const pl = this.player, reach = 1.75;
+    const pl = this.player, reach = 2.2;
     const a = Math.atan2(task.x - pl.x, task.z - pl.z);
     let bx = task.x - Math.sin(a) * reach, bz = task.z - Math.cos(a) * reach;
     if (task.kind === 'wander') { bx = task.x; bz = task.z; }
@@ -119,7 +119,7 @@ export class Agent {
     task.bin = bin;
     const dx = bin.x - o.x, dz = bin.z - o.z, d = Math.hypot(dx, dz) || 1;
     // stand behind it so the mop head lands just behind the object, then shove towards the bin
-    const reach = 1.65, back = o.r + 0.45;
+    const reach = 2.1, back = o.r + 0.45;
     let bx = o.x - dx / d * (back + reach), bz = o.z - dz / d * (back + reach);
     [bx, bz] = this.clampBody(bx, bz);
     this.task = task;
@@ -171,7 +171,7 @@ export class Agent {
     if (this.mode === 'pause') {
       // stands there, leaning on the mop, idly looking about
       pl.speed = lerp(pl.speed, 0, 1 - Math.exp(-6 * dt));
-      mop.down = true; mop.reach = 1.55; mop.lateral = Math.sin(this.t * 0.7) * 0.05;
+      mop.down = true; mop.reach = 2.0; mop.lateral = Math.sin(this.t * 0.7) * 0.05;
       pl.look(Math.sin(this.t * 0.31) * 0.5, -0.3 + Math.sin(this.t * 0.23) * 0.12);
       return;
     }
@@ -205,7 +205,7 @@ export class Agent {
         this.walk(dt, sp);
         // mop carried, swinging a little; sloppy Gaz drags it along the floor
         const drag = this.task?.kind === 'dirt' && dist < 2.5 && Math.random() < 0.6;
-        mop.down = drag; mop.reach = 1.6; mop.lateral = Math.sin(pl.bobPhase) * 0.06;
+        mop.down = drag; mop.reach = 2.1; mop.lateral = Math.sin(pl.bobPhase) * 0.06;
         // head leads the turn, eyes on where he's going
         pl.look(Math.max(-0.8, Math.min(0.8, angDiff(pl.yaw, Math.atan2(w.faceX - pl.x, w.faceZ - pl.z)) * 0.6)), -0.3);
         if (dist < 0.35 || this.timer <= 0) this.arrive();
@@ -229,7 +229,7 @@ export class Agent {
         break;
       }
       case 'celebrate': {
-        pl.speed = 0; mop.down = false; mop.reach = 1.45;
+        pl.speed = 0; mop.down = false; mop.reach = 1.9;
         mop.lateral = Math.sin(this.t * 10) * 0.25;
         pl.look(Math.sin(this.t * 1.5) * 0.3, 0.45);
         pl.fx.y = Math.abs(Math.sin(this.t * 7)) * 0.12;
@@ -270,13 +270,13 @@ export class Agent {
       this.hooks.sfx?.('swish');
     }
     mop.lateral = Math.sin(this.stroke) * (this.strokeAmp || 0.5);
-    mop.reach = 1.75 + Math.sin(this.stroke * 0.5) * 0.12;
+    mop.reach = 2.2 + Math.sin(this.stroke * 0.5) * 0.12;
     mop.down = !this.strokeLight || Math.abs(Math.sin(this.stroke)) > 0.8;
 
     // drift towards the dirtiest bit near the mop head
     if (!this.nextSteer || this.t > this.nextSteer) {
       this.nextSteer = this.t + rnd(0.35, 0.7);
-      this.steer = this.localDirtiest(pl.head.x, pl.head.z, 1.8) || this.localDirtiest(this.patch.x, this.patch.z, 2.4);
+      this.steer = this.localDirtiest(pl.head.x, pl.head.z, 1.9) || this.localDirtiest(this.patch.x, this.patch.z, 2.6);
     }
     if (this.steer) {
       const off = this.turnToward(this.steer.x, this.steer.z, dt, this.P('turnSpeed') * 0.35);
@@ -287,7 +287,7 @@ export class Agent {
     // eyes on the mop
     // eyes a little ahead of the machine, so it sits in the bottom of the view
     const [lfx, lfz] = pl.forward;
-    pl.lookAt({ x: pl.head.x * 0.8 + this.patch.x * 0.2 + lfx * 1.6, y: this.world.floorY(pl.head.x, pl.head.z), z: pl.head.z * 0.8 + this.patch.z * 0.2 + lfz * 1.6 });
+    pl.lookAt({ x: pl.head.x * 0.8 + this.patch.x * 0.2 + lfx * 3.4, y: this.world.floorY(pl.head.x, pl.head.z), z: pl.head.z * 0.8 + this.patch.z * 0.2 + lfz * 3.4 });
 
     const left = d.dirtAt(this.patch.x, this.patch.z, 1.6);
     const tooLong = this.t - this.patch.start > this.patch.limit;
@@ -316,7 +316,7 @@ export class Agent {
       o.vx += ((ux * c - uz * s) * want - o.vx) * Math.min(1, dt * 5);
       o.vz += ((ux * s + uz * c) * want - o.vz) * Math.min(1, dt * 5);
     }
-    mop.down = true; mop.reach = 1.65;
+    mop.down = true; mop.reach = 2.1;
     mop.lateral = Math.sin(this.t * 6) * 0.08;
     const dist = Math.hypot(hx - pl.x, hz - pl.z);
     this.walk(dt, dist > mop.reach - 0.1 ? 0.75 * modeSpeed * this.speedMul : 0.25);
